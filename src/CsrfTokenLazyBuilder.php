@@ -2,8 +2,10 @@
 
 namespace Drupal\wire;
 
+use Drupal\Component\Utility\Crypt;
 use Drupal\Core\Access\CsrfTokenGenerator;
 use Drupal\Core\Security\TrustedCallbackInterface;
+use Drupal\Core\Site\Settings;
 use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
@@ -13,8 +15,6 @@ use Symfony\Component\HttpFoundation\RequestStack;
  * token for the current path.
  */
 class CsrfTokenLazyBuilder implements TrustedCallbackInterface {
-
-  public const PLACEHOLDER = 'wire-csrf-token-placeholder';
 
   public function __construct(
     protected CsrfTokenGenerator $csrfToken,
@@ -35,19 +35,28 @@ class CsrfTokenLazyBuilder implements TrustedCallbackInterface {
   }
 
   /**
+   * Returns a placeholder that page content cannot guess.
+   */
+  public static function placeholder(): string {
+    return 'wire-csrf-token-' . Crypt::hmacBase64('wire-csrf-token-placeholder', Settings::getHashSalt());
+  }
+
+  /**
    * Returns the html_head item for the meta tag.
    */
   public static function metaTag(): array {
+    $placeholder = self::placeholder();
+
     return [
       [
         '#tag' => 'meta',
         '#attributes' => [
           'name' => 'w-csrf-token',
-          'content' => self::PLACEHOLDER,
+          'content' => $placeholder,
         ],
         '#attached' => [
           'placeholders' => [
-            self::PLACEHOLDER => [
+            $placeholder => [
               '#lazy_builder' => ['wire.csrf_token_lazy_builder:renderToken', []],
             ],
           ],

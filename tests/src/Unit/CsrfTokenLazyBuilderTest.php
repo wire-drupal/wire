@@ -7,6 +7,7 @@ namespace Drupal\Tests\wire\Unit;
 use Drupal\Core\Access\CsrfTokenGenerator;
 use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\Session\AccountInterface;
+use Drupal\Core\Site\Settings;
 use Drupal\wire\CsrfTokenLazyBuilder;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
@@ -21,6 +22,11 @@ use Symfony\Component\Yaml\Yaml;
 #[CoversClass(CsrfTokenLazyBuilder::class)]
 #[Group('wire')]
 final class CsrfTokenLazyBuilderTest extends TestCase {
+
+  protected function setUp(): void {
+    parent::setUp();
+    new Settings(['hash_salt' => 'site-one']);
+  }
 
   protected function tearDown(): void {
     \Drupal::unsetContainer();
@@ -48,11 +54,20 @@ final class CsrfTokenLazyBuilderTest extends TestCase {
 
     $this->assertSame('wire-csrf-token', $key);
     $this->assertSame('w-csrf-token', $element['#attributes']['name']);
-    $this->assertSame(CsrfTokenLazyBuilder::PLACEHOLDER, $element['#attributes']['content']);
+    $this->assertSame(CsrfTokenLazyBuilder::placeholder(), $element['#attributes']['content']);
     $this->assertSame(
       ['wire.csrf_token_lazy_builder:renderToken', []],
-      $element['#attached']['placeholders'][CsrfTokenLazyBuilder::PLACEHOLDER]['#lazy_builder'],
+      $element['#attached']['placeholders'][CsrfTokenLazyBuilder::placeholder()]['#lazy_builder'],
     );
+  }
+
+  public function testPlaceholderDependsOnTheHashSalt(): void {
+    $placeholder = CsrfTokenLazyBuilder::placeholder();
+    $this->assertStringNotContainsString('site-one', $placeholder);
+    $this->assertSame($placeholder, CsrfTokenLazyBuilder::placeholder());
+
+    new Settings(['hash_salt' => 'site-two']);
+    $this->assertNotSame($placeholder, CsrfTokenLazyBuilder::placeholder());
   }
 
   public function testLazyBuilderServiceIsRegistered(): void {
