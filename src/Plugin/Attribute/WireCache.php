@@ -8,6 +8,6 @@ class WireCache {
   public function __construct(
     public array $contexts = [],
     public array $tags = [],
-    public int $maxAge = 0
+    public ?int $maxAge = NULL
   ) {}
 }

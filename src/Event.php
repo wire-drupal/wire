@@ -47,12 +47,26 @@ class Event {
       $output['selfOnly'] = TRUE;
     }
     if ($this->component) {
-      $output['to'] = \is_subclass_of($this->component, WireComponent::class)
-        ? $this->component::getId()
-        : $this->component;
+      $output['to'] = $this->resolveComponentId($this->component);
     }
 
     return $output;
+  }
+
+  protected function resolveComponentId($component) {
+    if ($component instanceof WireComponentInterface) {
+      return $component->getId();
+    }
+
+    if (\is_string($component) && \is_subclass_of($component, WireComponentInterface::class)) {
+      foreach (\Drupal::service('plugin.manager.wire')->getDefinitions() as $id => $definition) {
+        if (\ltrim($definition['class'] ?? '', '\\') === \ltrim($component, '\\')) {
+          return $id;
+        }
+      }
+    }
+
+    return $component;
   }
 
 }

@@ -24,9 +24,10 @@ trait CacheTrait {
     }
 
     if (!\is_array($value) && $type === 'max-age') {
-      $maxAges = \array_merge($this->cache[$type] ?? [], [$value]);
-      $minMaxAge = Cache::mergeMaxAges($maxAges);
-      $this->cache[$type] = \is_array($minMaxAge) ? \reset($minMaxAge) : $minMaxAge;
+      $value = (int) $value;
+      $this->cache[$type] = isset($this->cache[$type])
+        ? Cache::mergeMaxAges((int) $this->cache[$type], $value)
+        : $value;
     }
   }
 

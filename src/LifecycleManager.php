@@ -3,6 +3,7 @@
 namespace Drupal\wire;
 
 use Drupal\wire\Plugin\WirePluginManager;
+use Drupal\wire\StackMiddleware\RegisterWireMiddleware;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Drupal\wire\Request as WireRequest;
@@ -67,7 +68,17 @@ class LifecycleManager {
     static::$initialDehydrationMiddleware += $callables;
   }
 
+  /**
+   * Registers the middleware outside an HTTP request, for example in Drush.
+   */
+  protected static function ensureMiddlewareIsRegistered(): void {
+    if (!static::$hydrationMiddleware) {
+      RegisterWireMiddleware::register();
+    }
+  }
+
   public static function fromInitialRequest($name, $id) {
+    static::ensureMiddlewareIsRegistered();
     return \tap(new static, function ($instance) use ($name, $id) {
 
       $pluginInstance = self::wirePluginManager()->createInstance($name, ['uniqueId' => $id]);
@@ -144,6 +155,7 @@ class LifecycleManager {
   }
 
   public static function fromSubsequentRequest($payload) {
+    static::ensureMiddlewareIsRegistered();
 
     return \tap(new static, function ($instance) use ($payload) {
       $instance->request = new WireRequest($payload);

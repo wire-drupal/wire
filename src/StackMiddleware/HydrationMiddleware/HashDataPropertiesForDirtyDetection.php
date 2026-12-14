@@ -26,7 +26,7 @@ class HashDataPropertiesForDirtyDetection implements HydrationMiddleware {
   public static function dehydrate($instance, $response) {
     $data = \data_get($response, 'memo.data', []);
 
-    $dirtyProps = \collect(static::$propertyHashesByComponentId[$instance->getId()] ?? [])
+    $dirtyProps = \collect(static::$propertyHashesByComponentId[$instance->id] ?? [])
       ->filter(function ($hash, $key) use ($data) {
         // Return the propertyHashes/props that have changed.
         return static::hash(\data_get($data, $key)) !== $hash;

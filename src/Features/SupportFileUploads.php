@@ -5,7 +5,7 @@ namespace Drupal\wire\Features;
 use Drupal\wire\Wire;
 use Drupal\wire\Wireable;
 use Drupal\wire\WithFileUploads;
-use Drupal\Wire\TemporaryUploadedFile;
+use Drupal\wire\TemporaryUploadedFile;
 
 class SupportFileUploads {
 

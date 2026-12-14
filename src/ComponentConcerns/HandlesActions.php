@@ -64,7 +64,9 @@ trait HandlesActions {
 
     $name = $name->__toString();
 
-    $this->updating($name, $value);
+    if (\method_exists($this, 'updating')) {
+      $this->updating($name, $value);
+    }
 
     if (\method_exists($this, $beforeMethod)) {
       $this->{$beforeMethod}($value, $keyAfterFirstDot);
@@ -78,7 +80,9 @@ trait HandlesActions {
 
     $callback($name, $value);
 
-    $this->updated($name, $value);
+    if (\method_exists($this, 'updated')) {
+      $this->updated($name, $value);
+    }
 
     if (\method_exists($this, $afterMethod)) {
       $this->{$afterMethod}($value, $keyAfterFirstDot);

@@ -5,6 +5,8 @@
  * Main module file.
  */
 
+use Drupal\wire\FileUploadConfiguration;
+
 /**
  * Implements hook_page_attachments().
  */
@@ -24,4 +26,11 @@ function wire_page_attachments(array &$page): void {
     ];
   }
 
+}
+
+/**
+ * Implements hook_cron().
+ */
+function wire_cron(): void {
+  FileUploadConfiguration::cleanupOldUploads(\Drupal::time()->getCurrentTime());
 }

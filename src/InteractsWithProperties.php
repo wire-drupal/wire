@@ -70,9 +70,8 @@ trait InteractsWithProperties {
   }
 
   public function getInitializedPropertyValue(\ReflectionProperty $property) {
-    // Ensures typed property is initialized in PHP >=7.4, if so, return its value,
-    // if not initialized, return null (as expected in earlier PHP Versions)
-    if (\method_exists($property, 'isInitialized') && !$property->isInitialized($this)) {
+    // An uninitialized typed property returns NULL.
+    if (!$property->isInitialized($this)) {
       return NULL;
     }
 

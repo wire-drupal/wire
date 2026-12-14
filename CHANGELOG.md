@@ -8,44 +8,24 @@ When a change needs an action from site owners, the item starts with **Action:**
 
 ## [Unreleased] (planned 1.3.0)
 
-### Added
+### Security
 
-- `#[WireCache]` attribute to set cache contexts, tags and max-age on a component class.
-  Example: `#[WireCache(contexts: ['user'], tags: ['node_list'], maxAge: 3600)]`
-- Unit tests for PHP (PHPUnit) and JS (Vitest).
-  - PHP: `composer install && vendor/bin/phpunit`
-  - JS: `npm install && npm test`
-
-### Changed
-
-- **Action:** sites on Drupal 10.2 or older must upgrade Drupal core to 10.3 or newer.
-  Wire now requires `drupal/core: ^10.3 || ^11`.
-  Wire uses `RenderElementBase` and the `FileExists` enum, which first appear in Drupal 10.3.
-- **Action:** sites on PHP 8.1 must upgrade to PHP 8.2 or newer.
-  The `illuminate/support` constraint is now `^10.6 || ^11 || ^12`.
-  On PHP 8.1 only v10 installs, and Composer 2.9 or newer blocks v10 because of security advisories in its `nesbot/carbon` dependency.
-- Wire requests now set `referrerPolicy: 'same-origin'`.
-  The server gets the page URL in the `Referer` header, also when the site sets a stricter `Referrer-Policy`.
-- The bundled Alpine.js is now 3.13.10 (was 3.13.0).
-- Documentation links now point to https://wire.cornel.co.
-
-### Fixed
-
-- **Action:** run `drush cr` after the update, so pages load the new `wire.js`.
-  Logged-in Wire requests now work on sites that set a strict `Referrer-Policy`, for example `no-referrer`.
-- A logged-in Wire request without a `Referer` header now returns HTTP 403, not HTTP 500.
-- The `js-base` library version now matches `dist/wire.js`.
-  Browsers load the new file also when JS aggregation is off.
-- `/wire/upload-file` now accepts only signed upload URLs that Wire generates.
-  A URL works only for the user who started the upload, and it expires after 5 minutes.
-  Before, anyone could post files to this route and fill the temporary directory.
-- `/wire/preview-file` now serves only files with a signed URL from `temporaryUrl()`. The URL expires after 30 minutes.
+- **Action:** upgrade to this version. Wire 1.2.1 and older are affected.
+  Drupal 10 sites have no fixed version. Wire 1.2.x gets no backport, because Drupal 10 is end of life.
+- `/wire/upload-file` accepted files from anyone, also from anonymous visitors.
+  It checked no token and no signature, and it had no limit on file size or file count.
+  Anyone could fill the temporary directory.
+  Now the route accepts only signed upload URLs that Wire generates. A URL expires after 5 minutes.
+  The signature contains the user ID. All anonymous visitors share the user ID 0,
+  so a URL that one anonymous visitor gets also works for other anonymous visitors until it expires.
+- `/wire/preview-file` served any temporary upload to anyone who knew the file name.
+  Now it serves only files with a signed URL from `temporaryUrl()`. The URL expires after 30 minutes.
   It serves only image, audio and video files. It never serves SVG files, because a browser runs scripts inside them.
-- Previews now work. Before, Wire stored every upload with the extension `.bin`, so `isPreviewable()` was always FALSE.
-  Wire now takes the extension from the file content. Image, audio and video files keep their extension.
-  All other files still get `.bin`, so the server never serves an upload as HTML.
-- Temporary uploads older than 24 hours are now deleted when a component finishes an upload.
+- Wire now takes the extension of a stored upload from the file content, not from the client.
+  Image, audio and video files keep their extension. All other files get `.bin`, so the server never serves an upload as HTML.
+  This also makes previews work. Before, every upload got `.bin`, so `isPreviewable()` was always FALSE.
 - **Action:** uploads now have limits: 12 MB for each file, 20 files for each request and 60 upload requests for each minute from one IP address.
+  Wire counts every upload request for the IP limit, also requests with a wrong signature.
   To change the limits, add this to `settings.php`. Each key is optional.
   ```php
   $settings['wire_file_upload'] = [
@@ -59,5 +39,57 @@ When a change needs an action from site owners, the item starts with **Action:**
   PHP (`upload_max_filesize`, `post_max_size`) and the web server also limit the upload size.
   Increase `max_upload_time` for very large files: an upload that takes longer fails.
   Behind a reverse proxy or CDN, set `$settings['reverse_proxy']`. Without it, all visitors share one IP address and one limit.
+
+### Added
+
+- `#[WireCache]` attribute to set cache contexts, tags and max-age on a component class.
+  Example: `#[WireCache(contexts: ['user'], tags: ['node_list'], maxAge: 3600)]`
+  You can add the attribute more than once. Wire merges the tags and the contexts, and the lowest max-age wins.
+  `maxAge` is optional. Without it, the attribute sets no max-age.
+- `wire_cron()` deletes temporary uploads that are older than 24 hours.
+  Wire also deletes them when a component finishes an upload.
+- Wire components now render outside an HTTP request, for example in a Drush command.
+  Before, the HTML was empty and PHP logged `Undefined array key "html"`.
+- Unit tests for PHP (PHPUnit) and JS (Vitest).
+  - PHP: `composer install && vendor/bin/phpunit`
+  - JS: `npm install && npm test`
+
+### Changed
+
+- **Action:** Wire now requires Drupal 11 and PHP 8.3 or newer.
+  The constraints are `drupal/core: ^11`, `php: >=8.3` and `core_version_requirement: ^11`.
+  Drupal 10 is end of life since 2026-12-11. Drupal 10 sites stay on Wire 1.2.x. Composer does not offer 1.3.0 to them.
+- **Action:** the `illuminate/support` constraint is now `^11 || ^12 || ^13` (was `^10.6`).
+  Composer now installs Carbon 3 (`nesbot/carbon`).
+  In Carbon 3 the `diffIn*` methods return a signed float, for example `-1.5`, not a positive integer.
+  If your own code uses Carbon through Illuminate, check the results.
+- **Action:** the bundled Alpine.js is now 3.13.10 (was 3.13.0).
+  The file name changed to `dist/alpinejs@3.13.10.min.js`.
+  Themes that load `dist/alpinejs@3.13.0.min.js` directly must use the new path.
+  The `wire/alpinejs` library is not affected.
+- Wire requests now set `referrerPolicy: 'same-origin'`.
+  The server gets the page URL in the `Referer` header, also when the site sets a stricter `Referrer-Policy`.
+- Documentation links now point to https://wire.cornel.co.
+- `composer.json` now has a `support` section with the links `docs`, `security`, `issues` (GitHub Issues) and `source`.
+  Before, `docs` and `security` were top-level keys, and `composer validate` failed.
+- The Drush suggestion in `composer.json` is now Drush 13.
+- The `init` library version is now 0.0.4, so browsers load the new `dist/init.js`.
+- The exception for a public property with a type that is not allowed now names the given type.
+
+### Fixed
+
+- **Action:** run `drush cr` after the update, so pages load the new `wire.js`.
+  Logged-in Wire requests now work on sites that set a strict `Referrer-Policy`, for example `no-referrer`.
+- A logged-in Wire request without a `Referer` header now returns HTTP 403, not HTTP 500.
+- Logged-in Wire requests now work on sites installed in a subdirectory, for example `https://example.com/drupal`.
+  Before, the CSRF check compared the path with the subdirectory and returned HTTP 403.
+- The `js-base` library version now matches `dist/wire.js`.
+  Browsers load the new file also when JS aggregation is off.
+- `effects.dirty` in the response was always empty. Now a focused `wire:model` input shows the new value when the server changes it.
+- `emitTo()` with a component class name threw an error. Now Wire sends the event to the component with that class.
+- `CacheTrait::setCache()` threw a `TypeError` when it got `max-age` a second time. Now the lowest max-age wins, as an integer.
+- `SupportFileUploads` now imports `Drupal\wire\TemporaryUploadedFile` with the correct namespace case.
+- `WireElement` now uses the `#[RenderElement('wire')]` attribute.
+  The `@RenderElement` annotation is deprecated, and Drupal 13 removes it.
 
 [Unreleased]: https://github.com/wire-drupal/wire/compare/v1.2.1...HEAD

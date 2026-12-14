@@ -85,9 +85,26 @@ class HttpConnectionHandler implements ContainerInjectionInterface {
 
     return $this->csrfToken->validate(
       $csrfTokenInHeader,
-      $request->getPathInfo() ?? ''
+      $this->removeBasePath($request->getPathInfo())
     );
 
+  }
+
+  /**
+   * Matches Request::getPathInfo(), which wire.module uses for the token.
+   */
+  private function removeBasePath(string $path): string {
+    $basePath = $this->currentRequest->getBasePath();
+    if ($basePath === '') {
+      return $path;
+    }
+    if ($path === $basePath) {
+      return '/';
+    }
+    if (\str_starts_with($path, $basePath . '/')) {
+      return \substr($path, \strlen($basePath));
+    }
+    return $path;
   }
 
 }

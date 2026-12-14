@@ -8,6 +8,7 @@ use Drupal\Core\Access\CsrfTokenGenerator;
 use Drupal\Core\Session\AccountProxy;
 use Drupal\wire\Controller\HttpConnectionHandler;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
@@ -55,8 +56,44 @@ final class HttpConnectionHandlerTest extends TestCase {
     $this->assertTrue($this->callPrivateMethod($handler, 'hasAndItIsValidCsrfToken'));
   }
 
-  private function createMessageRequest(): Request {
-    $request = Request::create('/wire/message/counter', 'POST');
+  /**
+   * The base path of a subdirectory install is not part of the token path.
+   */
+  #[DataProvider('basePathProvider')]
+  public function testTokenPathExcludesBasePath(string $basePath, string $referer, string $expectedPath): void {
+    $request = $this->createMessageRequest($basePath);
+    $request->headers->set('Referer', $referer);
+    $this->assertSame($basePath, $request->getBasePath());
+
+    $csrfToken = $this->createMock(CsrfTokenGenerator::class);
+    $csrfToken->expects($this->once())
+      ->method('validate')
+      ->with('token', $expectedPath)
+      ->willReturn(TRUE);
+
+    $handler = $this->createHandler($request, $csrfToken);
+
+    $this->setProtectedProperty($handler, 'currentRequest', $request);
+    $this->assertTrue($this->callPrivateMethod($handler, 'hasAndItIsValidCsrfToken'));
+  }
+
+  public static function basePathProvider(): array {
+    return [
+      'base path and query removed' => ['/sub', 'https://example.com/sub/node/1?x=1', '/node/1'],
+      'fragment removed' => ['/sub', 'https://example.com/sub/node/1#top', '/node/1'],
+      'front page with slash' => ['/sub', 'https://example.com/sub/', '/'],
+      'front page without slash' => ['/sub', 'https://example.com/sub', '/'],
+      'path that only starts like the base path' => ['/sub', 'https://example.com/subway/x', '/subway/x'],
+      'no base path' => ['', 'https://example.com/sub/node/1?x=1', '/sub/node/1'],
+    ];
+  }
+
+  private function createMessageRequest(string $basePath = ''): Request {
+    $server = $basePath === '' ? [] : [
+      'SCRIPT_NAME' => $basePath . '/index.php',
+      'SCRIPT_FILENAME' => '/var/www/html' . $basePath . '/index.php',
+    ];
+    $request = Request::create($basePath . '/wire/message/counter', 'POST', [], [], [], $server);
     $request->headers->set('W-CSRF-TOKEN', 'token');
     return $request;
   }

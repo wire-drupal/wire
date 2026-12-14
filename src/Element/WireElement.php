@@ -2,6 +2,7 @@
 
 namespace Drupal\wire\Element;
 
+use Drupal\Core\Render\Attribute\RenderElement;
 use Drupal\Core\Render\Element\RenderElementBase;
 use Drupal\wire\WireManager;
 
@@ -21,9 +22,8 @@ use Drupal\wire\WireManager;
  *   '#context' => ['count' => 0],
  * ];
  * @endcode
- *
- * @RenderElement("wire")
  */
+#[RenderElement('wire')]
 class WireElement extends RenderElementBase {
 
   /**

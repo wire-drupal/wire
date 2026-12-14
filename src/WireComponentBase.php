@@ -2,6 +2,7 @@
 
 namespace Drupal\wire;
 
+use Drupal\Core\Cache\Cache;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\Core\Plugin\PluginBase;
 use Drupal\wire\Exceptions\CannotUseReservedWireComponentProperties;
@@ -20,7 +21,6 @@ class WireComponentBase extends PluginBase implements WireComponentInterface, Co
   use ComponentConcerns\HandlesActions;
   use ComponentConcerns\ReceivesEvents;
   use ComponentConcerns\PerformsRedirects;
-  use CacheTrait;
 
   public string $id;
 
@@ -41,7 +41,7 @@ class WireComponentBase extends PluginBase implements WireComponentInterface, Co
 
     $this->id ??= $configuration['uniqueId'] ?? $this->getId();
     $this->ensureIdPropertyIsntOverridden();
-    $this->initializeCacheFromAttributes();
+    $this->applyWireCacheAttributes();
   }
 
   /**
@@ -233,24 +233,31 @@ class WireComponentBase extends PluginBase implements WireComponentInterface, Co
     }
   }
 
-  protected function initializeCacheFromAttributes(): void {
-    $reflectionClass = new \ReflectionClass($this);
-    $wireCacheAttributes = $reflectionClass->getAttributes(WireCache::class);
+  private function applyWireCacheAttributes(): void {
+    $attributes = (new \ReflectionClass($this))->getAttributes(WireCache::class);
+    if (!$attributes) {
+      return;
+    }
 
-    foreach ($wireCacheAttributes as $cacheAttribute) {
-      $wireCacheInstance = $cacheAttribute->newInstance();
-      if (!empty($wireCacheInstance->contexts)) {
-        $this->setCache('contexts', $wireCacheInstance->contexts);
+    $cache = $this->wireCache['#cache'] ?? [];
+    $maxAges = isset($cache['max-age']) ? [(int) $cache['max-age']] : [];
+
+    foreach ($attributes as $attribute) {
+      $wireCache = $attribute->newInstance();
+      $cache['tags'] = Cache::mergeTags($cache['tags'] ?? [], $wireCache->tags);
+      if ($wireCache->contexts) {
+        $cache['contexts'] = Cache::mergeContexts($cache['contexts'] ?? [], $wireCache->contexts);
       }
-      if (!empty($wireCacheInstance->tags)) {
-        $this->setCache('tags', $wireCacheInstance->tags);
-      }
-      if (property_exists($wireCacheInstance, 'maxAge')) {
-        $this->setCache('max-age', $wireCacheInstance->maxAge);
+      if ($wireCache->maxAge !== NULL) {
+        $maxAges[] = $wireCache->maxAge;
       }
     }
 
-    $this->setWireCache($this->getCache());
+    if ($maxAges) {
+      $cache['max-age'] = Cache::mergeMaxAges(...$maxAges);
+    }
+
+    $this->wireCache['#cache'] = $cache;
   }
 
   public function getWireCache(): array {

@@ -39,6 +39,14 @@ class RegisterWireMiddleware implements HttpKernelInterface {
    * {@inheritdoc}
    */
   public function handle(Request $request, int $type = self::MAIN_REQUEST, bool $catch = TRUE): Response {
+    static::register();
+    return $this->httpKernel->handle($request, $type, $catch);
+  }
+
+  /**
+   * Registers the Wire features and middleware.
+   */
+  public static function register(): void {
 
     SupportEvents::init();
     OptimizeRenderedDom::init();
@@ -106,7 +114,6 @@ class RegisterWireMiddleware implements HttpKernelInterface {
 
     ]);
 
-    return $this->httpKernel->handle($request, $type, $catch);
   }
 
 }
