@@ -40,8 +40,11 @@ final class WithPaginationTest extends TestCase {
     return [
       'no query' => [[], 0],
       'page 3' => [['page' => '3'], 3],
-      'first value of a multi-pager query' => [['page' => '2,5'], 2],
+      // Views pager format: one page per pager element, Wire takes element 0.
+      'first value of a Views multi-pager query' => [['page' => '2,5'], 2],
       'negative' => [['page' => '-4'], 0],
+      'not a number' => [['page' => 'abc'], 0],
+      'array falls back to page 0' => [['page' => ['1']], 0],
     ];
   }
 
@@ -56,6 +59,53 @@ final class WithPaginationTest extends TestCase {
     $component->renderedWithPagination();
 
     $this->assertEqualsCanonicalizing(['user', 'url.query_args:page'], $component->wireCache['#cache']['contexts']);
+  }
+
+  public function testPagerIdPropertyIsHonoured(): void {
+    $this->setRequest(['page' => '7', 'items' => '3']);
+    $contexts = $this->createMock(CacheContextsManager::class);
+    $contexts->method('assertValidTokens')->willReturn(TRUE);
+    \Drupal::getContainer()->set('cache_contexts_manager', $contexts);
+    $component = new class {
+
+      use WithPagination;
+
+      protected string $pagerId = 'items';
+
+      public array $wireCache = ['#cache' => ['contexts' => []]];
+
+      public array $calls = [];
+
+      public function updatedPaginators($page, $pagerId): void {
+        $this->calls[] = [$page, $pagerId];
+      }
+
+    };
+
+    $component->initializeWithPagination();
+    $component->renderedWithPagination();
+    $component->nextPage();
+
+    $this->assertSame(4, $component->page);
+    $this->assertSame([[4, 'items']], $component->calls);
+    $this->assertSame(['url.query_args:items'], $component->wireCache['#cache']['contexts']);
+  }
+
+  public function testPagerIdMethodOverride(): void {
+    $this->setRequest(['page' => '7', 'products' => '2']);
+    $component = new class {
+
+      use WithPagination;
+
+      protected function pagerId(): string {
+        return 'products';
+      }
+
+    };
+
+    $component->initializeWithPagination();
+
+    $this->assertSame(2, $component->page);
   }
 
   public function testPageMethodsCallTheHooks(): void {

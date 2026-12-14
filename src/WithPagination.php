@@ -66,11 +66,13 @@ trait WithPagination {
   }
 
   public function resolvePage(): int {
-    return \max((int) \Drupal::request()->query->get($this->pagerId(), $this->page), 0);
+    $page = \Drupal::request()->query->all()[$this->pagerId()] ?? $this->page;
+    return \is_scalar($page) ? \max((int) $page, 0) : 0;
   }
 
   protected function pagerId(): string {
-    return 'page';
+    $pagerId = \property_exists($this, 'pagerId') ? ($this->pagerId ?? NULL) : NULL;
+    return \is_string($pagerId) && $pagerId !== '' ? $pagerId : 'page';
   }
 
 }
