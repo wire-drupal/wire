@@ -10,6 +10,7 @@ use ReflectionProperty;
 use DateTimeImmutable;
 use DateTime;
 use DateTimeInterface;
+use DateTimeZone;
 use Normalizer;
 
 class HydratePublicProperties implements HydrationMiddleware {
@@ -18,6 +19,7 @@ class HydratePublicProperties implements HydrationMiddleware {
     $publicProperties = $request->memo['data'] ?? [];
 
     $dates = \data_get($request, 'memo.dataMeta.dates', []);
+    $timezones = \data_get($request, 'memo.dataMeta.timezones', []);
     $collections = \data_get($request, 'memo.dataMeta.collections', []);
     $stringables = \data_get($request, 'memo.dataMeta.stringables', []);
     $wireables = \data_get($request, 'memo.dataMeta.wireables', []);
@@ -31,7 +33,11 @@ class HydratePublicProperties implements HydrationMiddleware {
           'nativeImmutable' => DateTimeImmutable::class,
         ];
 
-        \data_set($instance, $property, new $types[$type]($value));
+        $date = new $types[$type]($value);
+        if ($timezone = \data_get($timezones, $property)) {
+          $date = $date->setTimezone(new DateTimeZone($timezone));
+        }
+        \data_set($instance, $property, $date);
       }
       elseif (\in_array($property, $collections)) {
         \data_set($instance, $property, \collect($value));
@@ -104,7 +110,9 @@ class HydratePublicProperties implements HydrationMiddleware {
             $response->memo['dataMeta']['dates'][$key] = 'native';
           }
 
-          \data_set($response, 'memo.data.' . $key, $value->format('D, d M Y H:i:s \G\M\T'));
+          // The offset keeps the instant exact. The name keeps the DST rules.
+          $response->memo['dataMeta']['timezones'][$key] = $value->getTimezone()->getName();
+          \data_set($response, 'memo.data.' . $key, $value->format('Y-m-d\TH:i:s.uP'));
         }
         elseif ($value instanceof Stringable) {
           $response->memo['dataMeta']['stringables'][] = $key;

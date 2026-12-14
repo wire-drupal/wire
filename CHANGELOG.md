@@ -99,5 +99,8 @@ When a change needs an action from site owners, the item starts with **Action:**
 - `WireElement` now uses the `#[RenderElement('wire')]` attribute.
   The `@RenderElement` annotation is deprecated, and Drupal 13 removes it.
 - PHP 8.5 no longer logs a deprecation notice for `DateTimeInterface::RFC7231` when a component has a date property.
+- A date property in a time zone other than UTC no longer shifts by the zone offset after the first request.
+  Wire now sends dates in ISO 8601 with the offset, for example `2026-07-14T10:20:30.000000+03:00`.
+  The time zone name goes in `dataMeta.timezones`, so the date comes back in its own time zone.
 
 [Unreleased]: https://github.com/wire-drupal/wire/compare/v1.2.1...HEAD
