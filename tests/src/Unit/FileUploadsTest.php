@@ -106,6 +106,48 @@ final class FileUploadsTest extends TestCase {
     $this->assertSame('upload:errored', $component->getEventQueue()[0]['event']);
   }
 
+  /**
+   * The server emits "upload:removed" only for a file that it removed.
+   */
+  #[DataProvider('removeUploadProvider')]
+  public function testRemoveUploadEmitsOnlyForRemovedFile(bool $multiple, string $tmpFilename, array $expectedEvents, array $expectedNames): void {
+    $files = [
+      new TemporaryUploadedFile('a.png'),
+      new TemporaryUploadedFile('b.png'),
+    ];
+    $component = new class {
+      use ReceivesEvents;
+      use WithFileUploads;
+
+      public mixed $photos = NULL;
+
+      public function getPropertyValue($name) {
+        return $this->{$name};
+      }
+
+      public function syncInput($name, $value) {
+        $this->{$name} = $value;
+      }
+
+    };
+    $component->photos = $multiple ? $files : $files[0];
+
+    $component->removeUpload('photos', $tmpFilename);
+
+    $this->assertSame($expectedEvents, \array_column($component->getEventQueue(), 'params'));
+    $remaining = $component->photos instanceof TemporaryUploadedFile ? [$component->photos] : (array) $component->photos;
+    $this->assertSame($expectedNames, \array_map(fn ($file) => $file->getFilename(), $remaining));
+  }
+
+  public static function removeUploadProvider(): array {
+    return [
+      'array, file in the array' => [TRUE, 'b.png', [['photos', 'b.png']], ['a.png']],
+      'array, file not in the array' => [TRUE, 'c.png', [], ['a.png', 'b.png']],
+      'single, same file' => [FALSE, 'a.png', [['photos', 'a.png']], []],
+      'single, other file' => [FALSE, 'c.png', [], ['a.png']],
+    ];
+  }
+
   public static function uploadErroredProvider(): array {
     return [
       'no errors from the server' => [NULL, FALSE, ['The photo failed to upload.']],

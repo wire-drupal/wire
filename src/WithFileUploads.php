@@ -66,16 +66,22 @@ trait WithFileUploads {
     $uploads = $this->getPropertyValue($name);
 
     if (\is_array($uploads) && isset($uploads[0]) && $uploads[0] instanceof TemporaryUploadedFile) {
-      $this->emit('upload:removed', $name, $tmpFilename)->self();
-
-      $this->syncInput($name, \array_values(\array_filter($uploads, function ($upload) use ($tmpFilename) {
+      $remaining = \array_values(\array_filter($uploads, function ($upload) use ($tmpFilename) {
         if ($upload->getFilename() === $tmpFilename) {
           $upload->delete();
           return FALSE;
         }
 
         return TRUE;
-      })));
+      }));
+
+      if (\count($remaining) === \count($uploads)) {
+        return;
+      }
+
+      $this->emit('upload:removed', $name, $tmpFilename)->self();
+
+      $this->syncInput($name, $remaining);
     }
     elseif ($uploads instanceof TemporaryUploadedFile && $uploads->getFilename() === $tmpFilename) {
       $uploads->delete();
