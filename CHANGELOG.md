@@ -106,5 +106,6 @@ When a change needs an action from site owners, the item starts with **Action:**
 - Trait lifecycle hooks, for example `mountMyTrait()` or `updatedMyTrait()`, threw a `TypeError`. Now they run and get their arguments.
 - `WithPagination` threw an error about the undefined `$pagerId`. Now the query argument is `page`. A component can change it with a `pagerId()` method.
   The page cache now varies by that query argument.
+- A `View` built before a nested component mounted rendered the template of that nested component. Now each `View` keeps its own template and data.
 
 [Unreleased]: https://github.com/wire-drupal/wire/compare/v1.2.1...HEAD

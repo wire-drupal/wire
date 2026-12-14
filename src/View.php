@@ -7,40 +7,33 @@ use Drupal\Core\Template\TwigEnvironment;
 
 class View {
 
-  protected static string $view;
-
-  protected static array $data;
-
   protected static ?WireComponentsRegistry $componentsRegistry;
 
   protected static ?ExtensionPathResolver $extensionPathResolver;
 
   protected static ?TwigEnvironment $twigEnvironment;
 
+  final public function __construct(
+    protected string $view = '',
+    protected array $data = [],
+  ) {}
+
   public static function fromTpl($tpl, $data = []): static {
-
-    self::$view = self::getViewFromTpl($tpl);
-    self::$data = $data;
-
-    return new static();
+    return new static(self::getViewFromTpl($tpl), $data);
   }
 
   public static function fromString($rawView, $data = []): static {
-
-    self::$view = $rawView;
-    self::$data = $data;
-
-    return new static();
+    return new static($rawView, $data);
   }
 
   public function render($mergeData = []): string {
-    $view = self::$view
+    $view = $this->view
       . PHP_EOL . '{{ __wire_cache }}'
       . PHP_EOL . '{% if __wire_assets %}'
       . PHP_EOL . '{{ attach_library("wire/init") }}'
       . PHP_EOL . '{% endif %}';
     return $this->twigEnv()->renderInline(
-      $view, self::$data + $mergeData
+      $view, $this->data + $mergeData
     );
   }
 
