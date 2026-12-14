@@ -61,8 +61,11 @@ class HydratePublicProperties implements HydrationMiddleware {
       }
       else {
         // Do not use reflection for virtual component properties.
-        if (\property_exists($instance, $property) && (new ReflectionProperty($instance, $property))->getType()) {
-          \is_null($value) || $instance->$property = $value;
+        if (\property_exists($instance, $property) && ($type = (new ReflectionProperty($instance, $property))->getType())) {
+          // Uninitialized typed properties dehydrate as NULL.
+          if (!\is_null($value) || $type->allowsNull()) {
+            $instance->$property = $value;
+          }
         }
         else {
           $instance->$property = $value;

@@ -56,6 +56,36 @@ final class HydratePublicPropertiesTest extends TestCase {
     ];
   }
 
+  public function testNullableTypedPropertyAcceptsNull(): void {
+    $instance = new class {
+
+      public ?string $name = 'x';
+
+      public mixed $any = 'y';
+
+    };
+
+    HydratePublicProperties::hydrate($instance, self::request(['name' => NULL, 'any' => NULL]));
+
+    $this->assertNull($instance->name);
+    $this->assertNull($instance->any);
+  }
+
+  public function testNonNullableTypedPropertyIgnoresNull(): void {
+    $instance = new class {
+
+      public int $count = 3;
+
+      public int $uninitialized;
+
+    };
+
+    HydratePublicProperties::hydrate($instance, self::request(['count' => NULL, 'uninitialized' => NULL]));
+
+    $this->assertSame(3, $instance->count);
+    $this->assertFalse((new \ReflectionProperty($instance, 'uninitialized'))->isInitialized($instance));
+  }
+
   private static function componentWith(array $properties): object {
     return new class($properties) {
 
@@ -66,6 +96,10 @@ final class HydratePublicPropertiesTest extends TestCase {
       }
 
     };
+  }
+
+  private static function request(array $data): object {
+    return (object) ['memo' => ['data' => $data]];
   }
 
 }
