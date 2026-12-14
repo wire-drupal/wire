@@ -6,7 +6,7 @@ if (window.wire === undefined) {
 if (window.Alpine) {
   document.addEventListener("DOMContentLoaded", function () {
     setTimeout(function () {
-      console.warn("Wire: It looks like AlpineJS has already been loaded. Make sure Wire\'s scripts are loaded before Alpine.\\n\\n Reference docs for more info: https://wire-drupal.com/docs/alpine-js")
+      console.warn("Wire: It looks like AlpineJS has already been loaded. Make sure Wire\'s scripts are loaded before Alpine.\\n\\n Reference docs for more info: https://wire.cornel.co/docs/alpine-js")
     })
   });
 }
