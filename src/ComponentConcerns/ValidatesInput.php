@@ -11,7 +11,7 @@ trait ValidatesInput {
   protected ?MessageBag $errorBag;
 
   public function getErrorBag(): MessageBag {
-    return $this->errorBag ?? new MessageBag;
+    return $this->errorBag ??= new MessageBag;
   }
 
   public function addError($name, $message): MessageBag {

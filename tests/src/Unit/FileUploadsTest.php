@@ -6,8 +6,11 @@ namespace Drupal\Tests\wire\Unit;
 
 use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Tests\wire\Traits\TemporaryUploadDirectoryTrait;
+use Drupal\wire\ComponentConcerns\ReceivesEvents;
+use Drupal\wire\ComponentConcerns\ValidatesInput;
 use Drupal\wire\FileUploadConfiguration;
 use Drupal\wire\TemporaryUploadedFile;
+use Drupal\wire\WithFileUploads;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -15,7 +18,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 /**
- * Tests the cleanup of old uploads and the extension of stored files.
+ * Tests the cleanup of old uploads, stored extensions and upload errors.
  */
 #[CoversClass(FileUploadConfiguration::class)]
 #[CoversClass(TemporaryUploadedFile::class)]
@@ -107,6 +110,45 @@ final class FileUploadsTest extends TestCase {
       'HTML named as PNG' => ['photo.png', '<!DOCTYPE html><html><body><script></script></body></html>', 'bin'],
       'SVG' => ['image.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script></script></svg>', 'bin'],
       'PDF' => ['doc.pdf', "%PDF-1.4\n%\xE2\xE3\xCF\xD3\n", 'bin'],
+    ];
+  }
+
+  /**
+   * A failed upload adds validation errors, not an exception.
+   */
+  #[DataProvider('uploadErroredProvider')]
+  public function testUploadErroredAddsErrors(?string $errorsInJson, bool $isMultiple, array $expected): void {
+    $component = new class {
+      use ReceivesEvents;
+      use ValidatesInput;
+      use WithFileUploads;
+    };
+
+    $component->uploadErrored('photo', $errorsInJson, $isMultiple);
+
+    $this->assertSame(['photo' => $expected], $component->getErrorBag()->toArray());
+    $this->assertSame('upload:errored', $component->getEventQueue()[0]['event']);
+  }
+
+  public static function uploadErroredProvider(): array {
+    return [
+      'no errors from the server' => [NULL, FALSE, ['The photo failed to upload.']],
+      'single file too large' => [
+        \json_encode(['errors' => ['files.0' => 'The files.0 must not be greater than 100 kilobytes.']]),
+        FALSE,
+        ['The photo must not be greater than 100 kilobytes.'],
+      ],
+      'multiple files with errors' => [
+        \json_encode(['errors' => [
+          'files.0' => 'The files.0 must not be greater than 100 kilobytes.',
+          'files.1' => 'The files.1 must be a file of type: jpg.',
+        ]]),
+        TRUE,
+        [
+          'The photo.0 must not be greater than 100 kilobytes.',
+          'The photo.1 must be a file of type: jpg.',
+        ],
+      ],
     ];
   }
 

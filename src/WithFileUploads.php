@@ -3,7 +3,6 @@
 namespace Drupal\wire;
 
 use Drupal\Core\Url;
-use Drupal\wire\Exceptions\ValidationException;
 
 trait WithFileUploads {
 
@@ -48,9 +47,8 @@ trait WithFileUploads {
     $this->emit('upload:errored', $name)->self();
 
     if (\is_null($errorsInJson)) {
-      $message = "The {$name} failed to upload.";
-
-      throw new ValidationException($message);
+      $this->addError($name, "The {$name} failed to upload.");
+      return;
     }
 
     $errorsInJson = $isMultiple
@@ -59,7 +57,9 @@ trait WithFileUploads {
 
     $errors = \json_decode($errorsInJson, TRUE)['errors'];
 
-    throw new ValidationException(\implode(PHP_EOL, $errors));
+    foreach ($errors as $message) {
+      $this->addError($name, $message);
+    }
   }
 
   public function removeUpload($name, $tmpFilename): void {

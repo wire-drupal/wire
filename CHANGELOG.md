@@ -88,6 +88,7 @@ When a change needs an action from site owners, the item starts with **Action:**
 - `effects.dirty` in the response was always empty. Now a focused `wire:model` input shows the new value when the server changes it.
 - `emitTo()` with a component class name threw an error. Now Wire sends the event to the component with that class.
 - `CacheTrait::setCache()` threw a `TypeError` when it got `max-age` a second time. Now the lowest max-age wins, as an integer.
+- An upload over the size limit now shows a validation error, not HTTP 500.
 - `SupportFileUploads` now imports `Drupal\wire\TemporaryUploadedFile` with the correct namespace case.
 - `WireElement` now uses the `#[RenderElement('wire')]` attribute.
   The `@RenderElement` annotation is deprecated, and Drupal 13 removes it.
