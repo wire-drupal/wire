@@ -55,7 +55,7 @@ export default {
 Wire Error:\n
 Cannot find parent element in DOM tree containing attribute: [wire:${attribute}].\n
 Usually this is caused by Wire's DOM-differ not being able to properly track changes.\n
-Reference the following guide for common causes: https://wire-drupal.com/docs/troubleshooting \n
+Reference the following guide for common causes: https://wire.cornel.co/docs/troubleshooting \n
 Referenced element:\n
 ${el.outerHTML}
 `

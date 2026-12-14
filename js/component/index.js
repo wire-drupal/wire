@@ -82,7 +82,7 @@ export default class Component {
         }
 
         if (countElementsBeforeMarker(this.el.nextSibling) > 0) {
-            console.warn(`Wire: Multiple root elements detected. This is not supported. See docs for more information https://wire-drupal.com/docs/troubleshooting#root-element-issues`, this.el)
+            console.warn(`Wire: Multiple root elements detected. This is not supported. See docs for more information https://wire.cornel.co/docs/troubleshooting#root-element-issues`, this.el)
         }
     }
 
