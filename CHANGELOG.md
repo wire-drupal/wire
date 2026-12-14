@@ -76,8 +76,13 @@ When a change needs an action from site owners, the item starts with **Action:**
 - `composer.json` now has a `support` section with the links `docs`, `security`, `issues` (GitHub Issues) and `source`.
   Before, `docs` and `security` were top-level keys, and `composer validate` failed.
 - The Drush suggestion in `composer.json` is now Drush 13.
-- The `init` library version is now 0.0.4, so browsers load the new `dist/init.js`.
+- The `init` library version is now 0.0.6, so browsers load the new `dist/init.js`.
 - The exception for a public property with a type that is not allowed now names the given type.
+- **Action:** Wire now sends date properties to the browser in ISO 8601 with microseconds and the offset, for example `2026-07-14T10:20:30.000000+03:00`.
+  Before, it sent RFC 7231 text, for example `Tue, 14 Jul 2026 10:20:30 GMT`.
+  Check JS code that reads a date property through `$wire` or `@entangle`.
+  A date with an offset in seconds, for example a historic local mean time, goes as UTC.
+- `View` now has a final constructor, and the static properties `$view` and `$data` are removed. Subclasses of `View` that use them must change.
 
 ### Fixed
 
@@ -100,23 +105,34 @@ When a change needs an action from site owners, the item starts with **Action:**
   The `@RenderElement` annotation is deprecated, and Drupal 13 removes it.
 - PHP 8.5 no longer logs a deprecation notice for `DateTimeInterface::RFC7231` when a component has a date property.
 - A date property in a time zone other than UTC no longer shifts by the zone offset after the first request.
-  Wire now sends dates in ISO 8601 with the offset, for example `2026-07-14T10:20:30.000000+03:00`.
   The time zone name goes in `dataMeta.timezones`, so the date comes back in its own time zone.
+- A date property of a `DateTime` subclass, for example Carbon, now keeps its class after a request.
+- A readonly public property no longer throws an `Error` on the next request.
 - A nullable typed public property, for example `?string`, can now go back to `NULL`.
 - Trait lifecycle hooks, for example `mountMyTrait()` or `updatedMyTrait()`, threw a `TypeError`. Now they run and get their arguments.
-- `WithPagination` threw an error about the undefined `$pagerId`. Now the query argument is `page`. A component can change it with a `pagerId()` method.
+- `WithPagination` threw an error about the undefined `$pagerId`. Now the query argument is the `$pagerId` property, or `page` without it.
+  A component can also change it with a `pagerId()` method.
   The page cache now varies by that query argument.
 - A `View` built before a nested component mounted rendered the template of that nested component. Now each `View` keeps its own template and data.
-- A component with `$queryString` now varies the page cache by its query arguments.
-  Before, Dynamic Page Cache sent the state of one `?search=` value to all other values.
-- A `$queryString` property that got its value from the URL on the first page load lost it from the address bar.
+- A component with `$queryString` now varies the page cache by the full URL (`url` cache context).
+  Before, Dynamic Page Cache sent the state of one `?search=` value to all other values,
+  and the address bar of the next visitor showed the query arguments of the first visitor, for example a token.
+- An untyped `$queryString` property that got its value from the URL on the first page load lost it from the address bar.
   Wire stored the value as a `Stringable` object, and the URL that Wire sends back left it out.
-- A component's `booted()` method got the request inside an array. Now it gets the request.
+- `$queryString` values from the URL now keep their exact text.
+  Before, `hello world` became `hello_world`, `v1.2` became `v1_2`, `a&b` became `a`, and `why?` became `why`.
+- A `$queryString` value of the wrong type in the URL no longer breaks the page. The property keeps its default.
+- **Action:** a component's `booted()` method now gets the request (`Drupal\wire\Request`), not an array with the request.
+  Change `booted(array $request)` and `$request[0]` in your components.
 - Components inside markup that Drupal AJAX inserts, for example a modal dialog or a Views AJAX pager, now start.
-  Wire also stops the components in markup that Drupal AJAX removes.
+  Wire also stops the components whose markup Drupal AJAX removes from the page.
   `wire/init` now depends on `core/drupal`.
 - A server-side `removeUpload()` no longer throws `TypeError: Cannot read properties of undefined (reading 'shift')` in the browser.
+- `$wire.removeUpload()` now runs the callback of the file that the server removed, not the oldest pending callback for that property.
+- The server now sends `upload:removed` only when it removed the file.
+  Before, a property with multiple files sent it also for a file that was not in the property.
 - Bad data from the browser now returns HTTP 400, not HTTP 500.
-  Examples: an unknown component, method or property, a call to a protected method or to `mount`, a value of the wrong type, and a changed checksum.
+  Examples: an unknown component, method or property, a call to a protected method or to `mount`, and a changed checksum.
+  Also a property value of the wrong type, action or hook arguments that do not fit the method, and an update to a readonly property.
 
 [Unreleased]: https://github.com/wire-drupal/wire/compare/v1.2.1...HEAD
