@@ -2,6 +2,7 @@
 
 namespace Drupal\wire\Features;
 
+use Drupal\Core\Cache\Cache;
 use Drupal\wire\Response;
 use Drupal\wire\Wire;
 use Drupal\wire\WireComponentInterface;
@@ -18,7 +19,7 @@ class SupportBrowserHistory {
 
   function __construct() {
     Wire::listen('component.hydrate.initial', function ($component) {
-      if (!$this->getQueryParamsFromComponentProperties($component)->keys()) {
+      if ($this->getQueryParamsFromComponentProperties($component)->isEmpty()) {
         return;
       }
 
@@ -46,6 +47,19 @@ class SupportBrowserHistory {
 
         $component->$property = $decoded === NULL ? $fromQueryString : $decoded;
       }
+    });
+
+    // After mount() and render(), so setWireCache() cannot remove them.
+    Wire::listen('component.rendered', function ($component) {
+      $queryArgs = $this->getQueryParamsFromComponentProperties($component)->keys();
+      if ($queryArgs->isEmpty()) {
+        return;
+      }
+
+      $component->wireCache['#cache']['contexts'] = Cache::mergeContexts(
+        $component->wireCache['#cache']['contexts'] ?? [],
+        $queryArgs->map(fn($arg) => 'url.query_args:' . $arg)->all(),
+      );
     });
 
     Wire::listen('component.dehydrate.initial', function (WireComponentInterface $component, Response $response) {
