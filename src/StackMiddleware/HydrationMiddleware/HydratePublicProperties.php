@@ -20,6 +20,7 @@ class HydratePublicProperties implements HydrationMiddleware {
 
     $dates = \data_get($request, 'memo.dataMeta.dates', []);
     $timezones = \data_get($request, 'memo.dataMeta.timezones', []);
+    $dateClasses = \data_get($request, 'memo.dataMeta.dateClasses', []);
     $collections = \data_get($request, 'memo.dataMeta.collections', []);
     $stringables = \data_get($request, 'memo.dataMeta.stringables', []);
     $wireables = \data_get($request, 'memo.dataMeta.wireables', []);
@@ -28,25 +29,16 @@ class HydratePublicProperties implements HydrationMiddleware {
     foreach ($publicProperties as $property => $value) {
 
       if ($type = \data_get($dates, $property)) {
-        $types = [
-          'native' => DateTime::class,
-          'nativeImmutable' => DateTimeImmutable::class,
-        ];
-
-        $date = new $types[$type]($value);
-        if ($timezone = \data_get($timezones, $property)) {
-          $date = $date->setTimezone(new DateTimeZone($timezone));
-        }
-        \data_set($instance, $property, $date);
+        $value = static::hydrateDate($value, $type, \data_get($timezones, $property), \data_get($dateClasses, $property));
       }
       elseif (\in_array($property, $collections)) {
-        \data_set($instance, $property, \collect($value));
+        $value = \collect($value);
       }
       elseif ($class = \data_get($enums, $property)) {
-        \data_set($instance, $property, $class::from($value));
+        $value = $class::from($value);
       }
       elseif (\in_array($property, $stringables)) {
-        \data_set($instance, $property, new Stringable($value));
+        $value = new Stringable($value);
       }
       elseif (\in_array($property, $wireables)) {
         /** @var \Drupal\wire\Wireable $type */
@@ -57,21 +49,55 @@ class HydratePublicProperties implements HydrationMiddleware {
 
         \throw_if(\is_null($type), new \Exception(\sprintf('Property "%s" on %s is missing it\'s Wireable typed hinted property', $property, \get_class($instance))));
 
-        \data_set($instance, $property, $type::fromWire($value));
+        $value = $type::fromWire($value);
       }
-      else {
-        // Do not use reflection for virtual component properties.
-        if (\property_exists($instance, $property) && ($type = (new ReflectionProperty($instance, $property))->getType())) {
-          // Uninitialized typed properties dehydrate as NULL.
-          if (!\is_null($value) || $type->allowsNull()) {
-            $instance->$property = $value;
-          }
-        }
-        else {
-          $instance->$property = $value;
-        }
-      }
+
+      static::setProperty($instance, $property, $value);
     }
+  }
+
+  protected static function setProperty($instance, $property, $value): void {
+    // Do not use reflection for virtual component properties.
+    if (!\property_exists($instance, $property)) {
+      $instance->$property = $value;
+      return;
+    }
+
+    $reflection = new ReflectionProperty($instance, $property);
+    $type = $reflection->getType();
+
+    // Uninitialized typed properties dehydrate as NULL.
+    if ($type && \is_null($value) && !$type->allowsNull()) {
+      return;
+    }
+
+    if ($reflection->isReadOnly()) {
+      // NULL can also mean that the property was not initialized yet.
+      if (!$reflection->isInitialized($instance) && !\is_null($value)) {
+        $reflection->setValue($instance, $value);
+      }
+      return;
+    }
+
+    $instance->$property = $value;
+  }
+
+  protected static function hydrateDate($value, string $type, ?string $timezone, ?string $class): DateTimeInterface {
+    $types = [
+      'native' => DateTime::class,
+      'nativeImmutable' => DateTimeImmutable::class,
+    ];
+
+    $date = new $types[$type]($value);
+    if ($timezone) {
+      $date = $date->setTimezone(new DateTimeZone($timezone));
+    }
+
+    if ($class && \is_a($class, $types[$type], TRUE)) {
+      $date = $class::createFromInterface($date);
+    }
+
+    return $date;
   }
 
   public static function dehydrate($instance, $response) {
@@ -106,16 +132,15 @@ class HydratePublicProperties implements HydrationMiddleware {
           \data_set($response, 'memo.data.' . $key, static::normalizeCollection($value)->toArray());
         }
         elseif ($value instanceof DateTimeInterface) {
-          if ($value instanceof DateTimeImmutable) {
-            $response->memo['dataMeta']['dates'][$key] = 'nativeImmutable';
-          }
-          else {
-            $response->memo['dataMeta']['dates'][$key] = 'native';
+          $type = $value instanceof DateTimeImmutable ? 'nativeImmutable' : 'native';
+          $response->memo['dataMeta']['dates'][$key] = $type;
+          if (!\in_array(\get_class($value), [DateTime::class, DateTimeImmutable::class], TRUE)) {
+            $response->memo['dataMeta']['dateClasses'][$key] = \get_class($value);
           }
 
           // The offset keeps the instant exact. The name keeps the DST rules.
           $response->memo['dataMeta']['timezones'][$key] = $value->getTimezone()->getName();
-          \data_set($response, 'memo.data.' . $key, $value->format('Y-m-d\TH:i:s.uP'));
+          \data_set($response, 'memo.data.' . $key, static::formatDate($value));
         }
         elseif ($value instanceof Stringable) {
           $response->memo['dataMeta']['stringables'][] = $key;
@@ -132,6 +157,15 @@ class HydratePublicProperties implements HydrationMiddleware {
         }
       }
     });
+  }
+
+  protected static function formatDate(DateTimeInterface $value): string {
+    // The "P" format has no seconds. Historic local mean times have offsets with seconds.
+    if ($value->getOffset() % 60 !== 0) {
+      $value = DateTimeImmutable::createFromInterface($value)->setTimezone(new DateTimeZone('UTC'));
+    }
+
+    return $value->format('Y-m-d\TH:i:s.uP');
   }
 
   protected static function normalizeArray($value) {
