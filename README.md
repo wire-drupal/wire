@@ -8,7 +8,7 @@
 Wire is a developer tool to build Dynamic interfaces for Drupal.
 
 ---
-All Docs available at: https://wire-drupal.com/docs
+All Docs available at: https://wire.cornel.co/docs
 
 Contributions are welcomed!
 
