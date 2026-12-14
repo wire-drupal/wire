@@ -2,12 +2,21 @@
 
 namespace Drupal\wire;
 
+use Drupal\Core\Cache\Cache;
+
 trait WithPagination {
 
   public int $page = 0;
 
   public function initializeWithPagination(): void {
     $this->page = $this->resolvePage();
+  }
+
+  public function renderedWithPagination(): void {
+    $this->wireCache['#cache']['contexts'] = Cache::mergeContexts(
+      $this->wireCache['#cache']['contexts'] ?? [],
+      ['url.query_args:' . $this->pagerId()],
+    );
   }
 
   public function previousPage(): void {
@@ -34,11 +43,11 @@ trait WithPagination {
     $beforePaginatorMethod = 'updatingPaginators';
     $afterPaginatorMethod = 'updatedPaginators';
 
-    $beforeMethod = 'updating' . $this->pagerId;
-    $afterMethod = 'updated' . $this->pagerId;
+    $beforeMethod = 'updating' . $this->pagerId();
+    $afterMethod = 'updated' . $this->pagerId();
 
     if (\method_exists($this, $beforePaginatorMethod)) {
-      $this->{$beforePaginatorMethod}($page, $this->pagerId);
+      $this->{$beforePaginatorMethod}($page, $this->pagerId());
     }
 
     if (\method_exists($this, $beforeMethod)) {
@@ -48,7 +57,7 @@ trait WithPagination {
     $this->page = $page;
 
     if (\method_exists($this, $afterPaginatorMethod)) {
-      $this->{$afterPaginatorMethod}($page, $this->pagerId);
+      $this->{$afterPaginatorMethod}($page, $this->pagerId());
     }
 
     if (\method_exists($this, $afterMethod)) {
@@ -57,7 +66,11 @@ trait WithPagination {
   }
 
   public function resolvePage(): int {
-    return (int) \Drupal::request()->query->get($this->pagerId, $this->page);
+    return \max((int) \Drupal::request()->query->get($this->pagerId(), $this->page), 0);
+  }
+
+  protected function pagerId(): string {
+    return 'page';
   }
 
 }

@@ -104,5 +104,7 @@ When a change needs an action from site owners, the item starts with **Action:**
   The time zone name goes in `dataMeta.timezones`, so the date comes back in its own time zone.
 - A nullable typed public property, for example `?string`, can now go back to `NULL`.
 - Trait lifecycle hooks, for example `mountMyTrait()` or `updatedMyTrait()`, threw a `TypeError`. Now they run and get their arguments.
+- `WithPagination` threw an error about the undefined `$pagerId`. Now the query argument is `page`. A component can change it with a `pagerId()` method.
+  The page cache now varies by that query argument.
 
 [Unreleased]: https://github.com/wire-drupal/wire/compare/v1.2.1...HEAD
