@@ -84,6 +84,9 @@ When a change needs an action from site owners, the item starts with **Action:**
 - A logged-in Wire request without a `Referer` header now returns HTTP 403, not HTTP 500.
 - Logged-in Wire requests now work on sites installed in a subdirectory, for example `https://example.com/drupal`.
   Before, the CSRF check compared the path with the subdirectory and returned HTTP 403.
+- Logged-in Wire requests no longer fail with HTTP 403 "Bad token" on pages that Dynamic Page Cache serves.
+  Before, the cache stored the CSRF token of one session and sent it to other sessions and users.
+  Now Drupal fills in the token for each request, and the page stays cacheable.
 - The `js-base` library version now matches `dist/wire.js`.
   Browsers load the new file also when JS aggregation is off.
 - `effects.dirty` in the response was always empty. Now a focused `wire:model` input shows the new value when the server changes it.
