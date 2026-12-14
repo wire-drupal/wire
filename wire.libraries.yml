@@ -1,11 +1,12 @@
 init:
-  version: 0.0.4
+  version: 0.0.5
   js:
     dist/init.js: {
       minified: false
     }
   dependencies:
     - wire/js-base
+    - core/drupal
     - wire/styles
 
 styles:

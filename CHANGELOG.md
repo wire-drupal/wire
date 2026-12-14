@@ -112,6 +112,9 @@ When a change needs an action from site owners, the item starts with **Action:**
 - A `$queryString` property that got its value from the URL on the first page load lost it from the address bar.
   Wire stored the value as a `Stringable` object, and the URL that Wire sends back left it out.
 - A component's `booted()` method got the request inside an array. Now it gets the request.
+- Components inside markup that Drupal AJAX inserts, for example a modal dialog or a Views AJAX pager, now start.
+  Wire also stops the components in markup that Drupal AJAX removes.
+  `wire/init` now depends on `core/drupal`.
 - Bad data from the browser now returns HTTP 400, not HTTP 500.
   Examples: an unknown component, method or property, a call to a protected method or to `mount`, a value of the wrong type, and a changed checksum.
 

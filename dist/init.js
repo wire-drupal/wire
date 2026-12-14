@@ -17,20 +17,43 @@ window.deferLoadingAlpine = function (callback) {
   });
 };
 
-var started = false;
+(function () {
+  var started = false;
 
-window.addEventListener('alpine:initializing', function () {
-  if (!started) {
-    window.wire.start();
-
-    started = true;
+  function startWire() {
+    if (!started) {
+      started = true;
+      window.wire.start();
+    }
   }
-});
 
-document.addEventListener("DOMContentLoaded", function () {
-  if (!started) {
-    window.wire.start();
+  window.addEventListener('alpine:initializing', startWire);
 
-    started = true;
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', startWire);
   }
-});
+  else {
+    // This script came with markup that Drupal AJAX inserted.
+    startWire();
+  }
+
+  // Start components that Drupal AJAX inserts, and stop the ones it removes.
+  Drupal.behaviors.wire = {
+    attach: function () {
+      if (started) {
+        window.wire.rescan();
+      }
+    },
+    detach: function (context, settings, trigger) {
+      if (trigger !== 'unload') {
+        return;
+      }
+      var store = window.wire.components;
+      store.components().forEach(function (component) {
+        if (context.contains(component.el)) {
+          store.removeComponent(component);
+        }
+      });
+    }
+  };
+})();
