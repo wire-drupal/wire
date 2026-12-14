@@ -17,7 +17,7 @@ styles:
       }
 
 js-base:
-  version: 485a635b2e59561b5604
+  version: 4d4aad078c3e91e5f668
   js:
     dist/wire.js: {
       minified: true,

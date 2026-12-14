@@ -74,8 +74,14 @@ class HttpConnectionHandler implements ContainerInjectionInterface {
       return FALSE;
     }
 
+    // The token is generated for the path of the page that sends the request.
+    $referer = $this->currentRequest->headers->get('referer');
+    if (empty($referer)) {
+      return FALSE;
+    }
+
     $request = new Request();
-    $request = $request->create($this->currentRequest->headers->get('referer'));
+    $request = $request->create($referer);
 
     return $this->csrfToken->validate(
       $csrfTokenInHeader,
