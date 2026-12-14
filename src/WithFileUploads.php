@@ -8,7 +8,16 @@ use Drupal\wire\Exceptions\ValidationException;
 trait WithFileUploads {
 
   public function startUpload($name, $fileInfo, $isMultiple) {
-    $uploadUrl = Url::fromRoute('wire.upload-file')->toString();
+    $expires = \Drupal::time()->getCurrentTime() + FileUploadConfiguration::maxUploadTime() * 60;
+    $uploadUrl = Url::fromRoute('wire.upload-file', [], [
+      'query' => [
+        'expires' => $expires,
+        'signature' => (new FileUploadSignature())->generate(
+          FileUploadSignature::uploadSubject(\Drupal::currentUser()->id()),
+          $expires
+        ),
+      ],
+    ])->toString();
     $this->emit('upload:generatedSignedUrl', $name, $uploadUrl)->self();
   }
 
@@ -78,7 +87,7 @@ trait WithFileUploads {
   }
 
   protected function cleanupOldUploads() {
-    // @todo: To do this we need to implement our own upload destination and check by timestamp.
+    FileUploadConfiguration::cleanupOldUploads(\Drupal::time()->getCurrentTime());
   }
 
 

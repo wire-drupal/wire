@@ -4,7 +4,10 @@ namespace Drupal\wire;
 
 use Drupal\Core\File\FileExists;
 use Drupal\Core\Url;
+use Symfony\Component\HttpFoundation\File\File;
 use Symfony\Component\HttpFoundation\File\UploadedFile as SymfonyUploadedFile;
+use Symfony\Component\Mime\FileinfoMimeTypeGuesser;
+use Symfony\Component\Mime\MimeTypes;
 
 class TemporaryUploadedFile extends SymfonyUploadedFile {
 
@@ -57,30 +60,22 @@ class TemporaryUploadedFile extends SymfonyUploadedFile {
       return '';
     }
 
-    return Url::fromRoute('wire.preview-file', ['filename' => $this->getFilename()])->toString();
+    $filename = $this->getFilename();
+    $expires = \Drupal::time()->getCurrentTime() + FileUploadConfiguration::previewTime() * 60;
+
+    return Url::fromRoute('wire.preview-file', ['filename' => $filename], [
+      'query' => [
+        'expires' => $expires,
+        'signature' => (new FileUploadSignature())->generate(
+          FileUploadSignature::previewSubject($filename),
+          $expires
+        ),
+      ],
+    ])->toString();
   }
 
   public function isPreviewable(): bool {
-    $supportedPreviewTypes = [
-      'png',
-      'gif',
-      'bmp',
-      'svg',
-      'wav',
-      'mp4',
-      'mov',
-      'avi',
-      'wmv',
-      'mp3',
-      'm4a',
-      'jpg',
-      'jpeg',
-      'mpga',
-      'webp',
-      'wma',
-    ];
-
-    return \in_array($this->guessExtension(), $supportedPreviewTypes);
+    return FileUploadConfiguration::isPreviewable($this->getFilename());
   }
 
   public function delete() {
@@ -90,9 +85,28 @@ class TemporaryUploadedFile extends SymfonyUploadedFile {
   public static function generateHashNameWithOriginalNameEmbedded($file): string {
     $hash = \str()->random(30);
     $meta = \str('-meta' . \base64_encode($file->getClientOriginalName()) . '-')->replace('/', '_');
-    $extension = '.' . $file->guessExtension();
+    $extension = '.' . static::safeExtension($file);
 
     return $hash . $meta . $extension;
+  }
+
+  /**
+   * Returns the extension for the stored file.
+   *
+   * The extension comes from the file content, not from the client. Only
+   * previewable types keep their extension. All other files get "bin", so the
+   * preview route and the web server never serve them as HTML or SVG.
+   */
+  public static function safeExtension(File $file): string {
+    $guesser = new FileinfoMimeTypeGuesser();
+    if (!$guesser->isGuesserSupported()) {
+      return 'bin';
+    }
+
+    $mimeType = $guesser->guessMimeType($file->getPathname());
+    $extension = $mimeType ? ((new MimeTypes())->getExtensions($mimeType)[0] ?? NULL) : NULL;
+
+    return \in_array($extension, FileUploadConfiguration::previewableExtensions(), TRUE) ? $extension : 'bin';
   }
 
   public function extractOriginalNameFromFilePath($path): false|string {
