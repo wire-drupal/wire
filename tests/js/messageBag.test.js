@@ -23,3 +23,23 @@ describe('MessageBag.shift', () => {
         expect(bag.shift('photo')).toBe('b')
     })
 })
+
+describe('MessageBag.take', () => {
+    it('removes and returns the first entry that matches', () => {
+        const bag = new MessageBag()
+        bag.add('photos', { file: 'A' })
+        bag.add('photos', { file: 'B' })
+
+        expect(bag.take('photos', entry => entry.file === 'B')).toEqual({ file: 'B' })
+        expect(bag.get('photos')).toEqual([{ file: 'A' }])
+    })
+
+    it('returns null when no entry matches', () => {
+        const bag = new MessageBag()
+        bag.add('photos', { file: 'A' })
+
+        expect(bag.take('photos', entry => entry.file === 'B')).toBeNull()
+        expect(bag.take('other', () => true)).toBeNull()
+        expect(bag.get('photos')).toEqual([{ file: 'A' }])
+    })
+})

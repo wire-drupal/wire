@@ -1,5 +1,5 @@
 init:
-  version: 0.0.5
+  version: 0.0.6
   js:
     dist/init.js: {
       minified: false
@@ -18,7 +18,7 @@ styles:
       }
 
 js-base:
-  version: 79ac9dd04d0396f8628f
+  version: 8f159c8e486776237a66
   js:
     dist/wire.js: {
       minified: true,

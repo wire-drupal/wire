@@ -29,7 +29,7 @@ class UploadManager {
         this.component.on('upload:errored', (name) => this.markUploadErrored(name))
         this.component.on('upload:removed', (name, tmpFilename) => {
             // A server-side removeUpload() has no entry in the bag.
-            const removal = this.removeBag.shift(name)
+            const removal = this.removeBag.take(name, entry => entry.tmpFilename === tmpFilename)
             if (removal) removal.finishCallback(tmpFilename)
         })
     }
@@ -149,17 +149,18 @@ class UploadManager {
         unsetUploadLoading(this.component)
 
         let uploadObject = this.uploadBag.shift(name)
-        uploadObject.finishCallback(uploadObject.multiple ? tmpFilenames : tmpFilenames[0])
+        if (uploadObject) uploadObject.finishCallback(uploadObject.multiple ? tmpFilenames : tmpFilenames[0])
 
-        if (this.uploadBag.get(name).length > 0) this.startUpload(name, this.uploadBag.last(name))
+        if (this.uploadBag.first(name)) this.startUpload(name, this.uploadBag.last(name))
     }
 
     markUploadErrored(name) {
         unsetUploadLoading(this.component)
 
-        this.uploadBag.shift(name).errorCallback()
+        let uploadObject = this.uploadBag.shift(name)
+        if (uploadObject) uploadObject.errorCallback()
 
-        if (this.uploadBag.get(name).length > 0) this.startUpload(name, this.uploadBag.last(name))
+        if (this.uploadBag.first(name)) this.startUpload(name, this.uploadBag.last(name))
     }
 }
 

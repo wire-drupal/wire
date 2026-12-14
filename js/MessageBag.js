@@ -36,6 +36,13 @@ export default class MessageBag {
         return this.bag[name].shift() ?? null
     }
 
+    take(name, matches) {
+        const entries = this.bag[name] || []
+        const index = entries.findIndex(matches)
+
+        return index === -1 ? null : entries.splice(index, 1)[0]
+    }
+
     call(name, ...params) {
         (this.listeners[name] || []).forEach(callback => {
             callback(...params)
