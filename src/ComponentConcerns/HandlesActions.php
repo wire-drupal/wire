@@ -2,6 +2,7 @@
 
 namespace Drupal\wire\ComponentConcerns;
 
+use Drupal\wire\Exceptions\InvalidPropertyValueException;
 use Drupal\wire\Exceptions\MissingFileUploadsTraitException;
 use Drupal\wire\Wire;
 use Drupal\wire\Exceptions\MethodNotFoundException;
@@ -20,24 +21,29 @@ trait HandlesActions {
         new PublicPropertyNotFoundException($propertyName, $this::getId())
       );
 
-      if ($this->containsDots($name)) {
-        // Strip away model name.
-        $keyName = $this->afterFirstDot($name);
-        // Get model attribute to be filled.
-        $targetKey = $this->beforeFirstDot($keyName);
+      try {
+        if ($this->containsDots($name)) {
+          // Strip away model name.
+          $keyName = $this->afterFirstDot($name);
+          // Get model attribute to be filled.
+          $targetKey = $this->beforeFirstDot($keyName);
 
-        // Get existing data from model property.
-        $results = [];
-        $results[$targetKey] = \data_get($this->{$propertyName}, $targetKey, []);
+          // Get existing data from model property.
+          $results = [];
+          $results[$targetKey] = \data_get($this->{$propertyName}, $targetKey, []);
 
-        // Merge in new data.
-        \data_set($results, $keyName, $value);
+          // Merge in new data.
+          \data_set($results, $keyName, $value);
 
-        // Re-assign data to model.
-        \data_set($this->{$propertyName}, $targetKey, $results[$targetKey]);
+          // Re-assign data to model.
+          \data_set($this->{$propertyName}, $targetKey, $results[$targetKey]);
+        }
+        else {
+          $this->{$name} = $value;
+        }
       }
-      else {
-        $this->{$name} = $value;
+      catch (\TypeError $e) {
+        throw new InvalidPropertyValueException($name, $this::getId(), $e);
       }
 
       $rehash && HashDataPropertiesForDirtyDetection::rehashProperty($name, $value, $this);
@@ -113,9 +119,13 @@ trait HandlesActions {
 
       case '$toggle':
         $prop = \array_shift($params);
+        $propertyName = $this->beforeFirstDot($prop);
+        \throw_unless(
+          $this->propertyIsPublicAndNotDefinedOnBaseClass($propertyName),
+          new PublicPropertyNotFoundException($propertyName, $this::getId())
+        );
 
         if ($this->containsDots($prop)) {
-          $propertyName = $this->beforeFirstDot($prop);
           $targetKey = $this->afterFirstDot($prop);
           $currentValue = \data_get($this->{$propertyName}, $targetKey);
         }

@@ -6,6 +6,7 @@ use Drupal\Core\Access\CsrfTokenGenerator;
 use Drupal\Core\DependencyInjection\ContainerInjectionInterface;
 use Drupal\Core\Session\AccountProxy;
 use Drupal\wire\Exceptions\AccessDeniedException;
+use Drupal\wire\Exceptions\BadRequestExceptionInterface;
 use Drupal\wire\LifecycleManager;
 use Drupal\wire\Wire;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -13,6 +14,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
 /**
  * Class HttpConnectionHandler
@@ -56,6 +58,9 @@ class HttpConnectionHandler implements ContainerInjectionInterface {
     }
     catch (AccessDeniedException $e) {
       throw new AccessDeniedHttpException($e->getMessage());
+    }
+    catch (BadRequestExceptionInterface $e) {
+      throw new BadRequestHttpException($e->getMessage(), $e);
     }
 
     return new JsonResponse($response);

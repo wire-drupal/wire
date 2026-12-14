@@ -2,7 +2,7 @@
 
 namespace Drupal\wire\Exceptions;
 
-class MethodNotFoundException extends \Exception {
+class MethodNotFoundException extends \Exception implements BadRequestExceptionInterface {
 
   public function __construct($method, $component) {
     parent::__construct(

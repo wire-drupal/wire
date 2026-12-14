@@ -2,7 +2,7 @@
 
 namespace Drupal\wire\Exceptions;
 
-class MissingFileUploadsTraitException extends \Exception {
+class MissingFileUploadsTraitException extends \Exception implements BadRequestExceptionInterface {
 
   public function __construct($component) {
     parent::__construct(

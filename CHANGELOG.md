@@ -112,5 +112,7 @@ When a change needs an action from site owners, the item starts with **Action:**
 - A `$queryString` property that got its value from the URL on the first page load lost it from the address bar.
   Wire stored the value as a `Stringable` object, and the URL that Wire sends back left it out.
 - A component's `booted()` method got the request inside an array. Now it gets the request.
+- Bad data from the browser now returns HTTP 400, not HTTP 500.
+  Examples: an unknown component, method or property, a call to a protected method or to `mount`, a value of the wrong type, and a changed checksum.
 
 [Unreleased]: https://github.com/wire-drupal/wire/compare/v1.2.1...HEAD

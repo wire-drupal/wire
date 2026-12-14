@@ -2,7 +2,7 @@
 
 namespace Drupal\wire\Exceptions;
 
-class CorruptComponentPayloadException extends \Exception {
+class CorruptComponentPayloadException extends \Exception implements BadRequestExceptionInterface {
 
   public function __construct($component) {
     parent::__construct(

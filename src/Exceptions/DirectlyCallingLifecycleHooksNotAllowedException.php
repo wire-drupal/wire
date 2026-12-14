@@ -2,7 +2,7 @@
 
 namespace Drupal\wire\Exceptions;
 
-class DirectlyCallingLifecycleHooksNotAllowedException extends \Exception {
+class DirectlyCallingLifecycleHooksNotAllowedException extends \Exception implements BadRequestExceptionInterface {
 
   public function __construct($method, $component) {
     parent::__construct(

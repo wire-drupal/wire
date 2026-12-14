@@ -2,7 +2,7 @@
 
 namespace Drupal\wire\Exceptions;
 
-class PublicPropertyNotFoundException extends \Exception {
+class PublicPropertyNotFoundException extends \Exception implements BadRequestExceptionInterface {
 
   public function __construct($property, $component) {
     parent::__construct(
