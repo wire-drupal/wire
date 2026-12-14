@@ -19,3 +19,7 @@ services:
   Drupal\wire\StackMiddleware\RegisterWireMiddleware:
     tags:
       - { name: http_middleware, priority: 180, responder: true }
+
+  wire.csrf_token_lazy_builder:
+    class: Drupal\wire\CsrfTokenLazyBuilder
+    arguments: ['@csrf_token', '@request_stack']
