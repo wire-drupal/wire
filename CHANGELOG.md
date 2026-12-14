@@ -115,6 +115,7 @@ When a change needs an action from site owners, the item starts with **Action:**
 - Components inside markup that Drupal AJAX inserts, for example a modal dialog or a Views AJAX pager, now start.
   Wire also stops the components in markup that Drupal AJAX removes.
   `wire/init` now depends on `core/drupal`.
+- A server-side `removeUpload()` no longer throws `TypeError: Cannot read properties of undefined (reading 'shift')` in the browser.
 - Bad data from the browser now returns HTTP 400, not HTTP 500.
   Examples: an unknown component, method or property, a call to a protected method or to `mount`, a value of the wrong type, and a changed checksum.
 

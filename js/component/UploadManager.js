@@ -27,7 +27,11 @@ class UploadManager {
 
         this.component.on('upload:finished', (name, tmpFilenames) => this.markUploadFinished(name, tmpFilenames))
         this.component.on('upload:errored', (name) => this.markUploadErrored(name))
-        this.component.on('upload:removed', (name, tmpFilename) => this.removeBag.shift(name).finishCallback(tmpFilename))
+        this.component.on('upload:removed', (name, tmpFilename) => {
+            // A server-side removeUpload() has no entry in the bag.
+            const removal = this.removeBag.shift(name)
+            if (removal) removal.finishCallback(tmpFilename)
+        })
     }
 
     upload(name, file, finishCallback, errorCallback, progressCallback) {

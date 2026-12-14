@@ -31,7 +31,9 @@ export default class MessageBag {
     }
 
     shift(name) {
-        return this.bag[name].shift()
+        if (! this.bag[name]) return null
+
+        return this.bag[name].shift() ?? null
     }
 
     call(name, ...params) {
