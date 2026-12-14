@@ -21,6 +21,7 @@ When a change needs an action from site owners, the item starts with **Action:**
 - `/wire/preview-file` served any temporary upload to anyone who knew the file name.
   Now it serves only files with a signed URL from `temporaryUrl()`. The URL expires after 30 minutes.
   It serves only image, audio and video files. It never serves SVG files, because a browser runs scripts inside them.
+- Preview responses are now private and cached for at most 30 minutes, not public for 1 year.
 - Wire now takes the extension of a stored upload from the file content, not from the client.
   Image, audio and video files keep their extension. All other files get `.bin`, so the server never serves an upload as HTML.
   This also makes previews work. Before, every upload got `.bin`, so `isPreviewable()` was always FALSE.

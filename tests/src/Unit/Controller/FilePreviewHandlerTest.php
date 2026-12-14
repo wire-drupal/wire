@@ -48,6 +48,20 @@ final class FilePreviewHandlerTest extends TestCase {
     $this->assertStringStartsWith('image/png', $response->headers->get('Content-Type'));
   }
 
+  /**
+   * A shared cache must not keep a private upload longer than its signed URL.
+   */
+  public function testSignedPreviewIsPrivateAndCachedForPreviewTime(): void {
+    $filename = $this->createStoredFile('abc-metaeC5wbmc=-.png');
+
+    $response = $this->createHandler($this->signedQuery($filename))->handle($filename);
+
+    $this->assertTrue($response->headers->hasCacheControlDirective('private'));
+    $this->assertFalse($response->headers->hasCacheControlDirective('public'));
+    $this->assertSame('1800', $response->headers->getCacheControlDirective('max-age'));
+    $this->assertSame(self::NOW + 1800, $response->getExpires()->getTimestamp());
+  }
+
   public function testUnsignedPreviewIsAccessDenied(): void {
     $filename = $this->createStoredFile('abc-metaeC5wbmc=-.png');
 

@@ -48,10 +48,17 @@ class FilePreviewHandler implements ContainerInjectionInterface {
       throw new NotFoundHttpException();
     }
 
-    return $this->pretendResponseIsFile(
+    $response = $this->pretendResponseIsFile(
       $filePath,
       $this->mimeTypeGuesser->guessMimeType($filePath)
     );
+
+    // Uploads are private and the signed URL expires: no shared or long cache.
+    $maxAge = FileUploadConfiguration::previewTime() * 60;
+    $response->headers->set('Cache-Control', "private, max-age=$maxAge");
+    $response->setExpires(new \DateTimeImmutable('@' . ($this->time->getCurrentTime() + $maxAge)));
+
+    return $response;
   }
 
 }
