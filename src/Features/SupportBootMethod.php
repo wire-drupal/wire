@@ -17,7 +17,7 @@ class SupportBootMethod {
 
     Wire::listen('component.booted', function ($component, $request) {
       if (\method_exists($component, $method = 'booted')) {
-        \call_user_func([$component, $method], [$request]);
+        $component->booted($request);
       }
     });
   }

@@ -111,5 +111,6 @@ When a change needs an action from site owners, the item starts with **Action:**
   Before, Dynamic Page Cache sent the state of one `?search=` value to all other values.
 - A `$queryString` property that got its value from the URL on the first page load lost it from the address bar.
   Wire stored the value as a `Stringable` object, and the URL that Wire sends back left it out.
+- A component's `booted()` method got the request inside an array. Now it gets the request.
 
 [Unreleased]: https://github.com/wire-drupal/wire/compare/v1.2.1...HEAD
