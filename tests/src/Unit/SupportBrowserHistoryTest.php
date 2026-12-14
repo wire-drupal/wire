@@ -44,7 +44,7 @@ final class SupportBrowserHistoryTest extends TestCase {
 
       public array $wireCache = ['#cache' => ['tags' => [], 'contexts' => ['user']]];
 
-      public string $search = '';
+      public $search = '';
 
       public int $page = 0;
 

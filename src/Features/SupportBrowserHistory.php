@@ -38,7 +38,7 @@ class SupportBrowserHistory {
         // Clean-up possible dirty query argument(e.g: ?page=1%3Fpage%3D1).
         if (!\is_array($fromQueryString) && !empty($fromQueryString)) {
           \parse_str($fromQueryString, $fromQueryStringArray);
-          $fromQueryString = Wire::str(\key($fromQueryStringArray))->before('?');
+          $fromQueryString = Wire::str(\key($fromQueryStringArray))->before('?')->toString();
         }
 
         $decoded = \is_array($fromQueryString)

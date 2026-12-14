@@ -109,5 +109,7 @@ When a change needs an action from site owners, the item starts with **Action:**
 - A `View` built before a nested component mounted rendered the template of that nested component. Now each `View` keeps its own template and data.
 - A component with `$queryString` now varies the page cache by its query arguments.
   Before, Dynamic Page Cache sent the state of one `?search=` value to all other values.
+- A `$queryString` property that got its value from the URL on the first page load lost it from the address bar.
+  Wire stored the value as a `Stringable` object, and the URL that Wire sends back left it out.
 
 [Unreleased]: https://github.com/wire-drupal/wire/compare/v1.2.1...HEAD
