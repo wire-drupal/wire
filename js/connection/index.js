@@ -44,6 +44,9 @@ export default class Connection {
                 body: JSON.stringify(payload),
                 // This enables "cookies".
                 credentials: 'same-origin',
+                // The server checks the CSRF token against the path in "Referer".
+                // This overrides a stricter page "Referrer-Policy" for this request.
+                referrerPolicy: 'same-origin',
                 headers: {
                     'Content-Type': 'application/json',
                     'Accept': 'text/html, application/xhtml+xml',
@@ -52,8 +55,6 @@ export default class Connection {
                     // set Custom Headers
                     ...(this.headers),
 
-                    // We'll set this explicitly to mitigate potential interference from ad-blockers/etc.
-                    'Referer': window.location.href,
                     ...(csrfToken && { 'W-CSRF-TOKEN': csrfToken })
                 },
             }

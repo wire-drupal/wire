@@ -2,3 +2,6 @@
 vendor
 composer.lock
 node_modules
+/tmp/
+/.claude/
+/.phpunit.cache/
