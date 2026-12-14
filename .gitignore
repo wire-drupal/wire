@@ -5,3 +5,4 @@ node_modules
 /tmp/
 /.claude/
 /.phpunit.cache/
+/docs/
