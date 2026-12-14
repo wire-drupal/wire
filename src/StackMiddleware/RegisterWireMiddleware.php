@@ -53,8 +53,10 @@ class RegisterWireMiddleware implements HttpKernelInterface {
     SupportBootMethod::init();
     SupportRedirects::init();
     SupportFileUploads::init();
-    SupportBrowserHistory::init();
+    // Before SupportBrowserHistory: its rendered listener must run after the
+    // trait rendered hooks.
     SupportComponentTraits::init();
+    SupportBrowserHistory::init();
     SupportRootElementTracking::init();
 
     LifecycleManager::registerHydrationMiddleware([

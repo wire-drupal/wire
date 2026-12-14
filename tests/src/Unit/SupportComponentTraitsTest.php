@@ -57,6 +57,17 @@ final class SupportComponentTraitsTest extends TestCase {
     ], $component->calls);
   }
 
+  public function testTraitMountGetsArgumentsByPosition(): void {
+    $component = new SupportComponentTraitsTestComponent();
+
+    Wire::dispatch('component.boot', $component);
+    Wire::dispatch('component.mount', $component, ['b' => 'second', 'a' => 'first']);
+
+    // Same as LifecycleManager::mount() for the main mount(): order wins, keys
+    // are ignored.
+    $this->assertSame([['boot'], ['mount', 'second', 'first']], $component->calls);
+  }
+
 }
 
 /**

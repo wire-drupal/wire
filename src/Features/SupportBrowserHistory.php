@@ -30,35 +30,48 @@ class SupportBrowserHistory {
           $property = $options;
         }
 
-        $fromQueryString = Arr::get($queryParams, $options['as'] ?? $property);
+        $key = $options['as'] ?? $property;
+        $fromQueryString = Arr::get($queryParams, $key);
         if ($fromQueryString === NULL) {
           continue;
         }
 
-        // Clean-up possible dirty query argument(e.g: ?page=1%3Fpage%3D1).
-        if (!\is_array($fromQueryString) && !empty($fromQueryString)) {
-          \parse_str($fromQueryString, $fromQueryStringArray);
-          $fromQueryString = Wire::str(\key($fromQueryStringArray))->before('?')->toString();
+        // Clean-up a dirty query argument that repeats its key
+        // (e.g: ?page=1%3Fpage%3D1).
+        if (\is_string($fromQueryString)) {
+          $fromQueryString = Wire::str($fromQueryString)->before('?' . $key . '=')->toString();
         }
 
-        $decoded = \is_array($fromQueryString)
-          ? \json_decode(\json_encode($fromQueryString), TRUE)
-          : \json_decode($fromQueryString, TRUE);
+        if (\is_string($fromQueryString) && $this->isStringProperty($component, $property)) {
+          $value = $fromQueryString;
+        }
+        else {
+          $decoded = \is_array($fromQueryString)
+            ? \json_decode(\json_encode($fromQueryString), TRUE)
+            : \json_decode($fromQueryString, TRUE);
+          $value = $decoded === NULL ? $fromQueryString : $decoded;
+        }
 
-        $component->$property = $decoded === NULL ? $fromQueryString : $decoded;
+        // Anyone can edit the URL: a value of the wrong type keeps the default.
+        try {
+          $component->$property = $value;
+        }
+        catch (\TypeError) {
+        }
       }
     });
 
-    // After mount() and render(), so setWireCache() cannot remove them.
+    // Runs after mount(), render() and the trait rendered hooks, so
+    // setWireCache() cannot remove it. The initial effects.path holds the full
+    // request URL, so the cached markup must vary by all of it.
     Wire::listen('component.rendered', function ($component) {
-      $queryArgs = $this->getQueryParamsFromComponentProperties($component)->keys();
-      if ($queryArgs->isEmpty()) {
+      if (!$this->shouldSendPath($component)) {
         return;
       }
 
       $component->wireCache['#cache']['contexts'] = Cache::mergeContexts(
         $component->wireCache['#cache']['contexts'] ?? [],
-        $queryArgs->map(fn($arg) => 'url.query_args:' . $arg)->all(),
+        ['url'],
       );
     });
 
@@ -169,6 +182,14 @@ class SupportBrowserHistory {
 
         return [$alias => $component->{$key}];
       });
+  }
+
+  protected function isStringProperty($component, string $property): bool {
+    if (!\property_exists($component, $property)) {
+      return FALSE;
+    }
+    $type = (new \ReflectionProperty($component, $property))->getType();
+    return $type instanceof \ReflectionNamedType && $type->getName() === 'string';
   }
 
   protected function stringifyQueryParams($queryParams): string {
