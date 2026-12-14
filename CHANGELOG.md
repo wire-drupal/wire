@@ -47,7 +47,7 @@ When a change needs an action from site owners, the item starts with **Action:**
   Example: `#[WireCache(contexts: ['user'], tags: ['node_list'], maxAge: 3600)]`
   You can add the attribute more than once. Wire merges the tags and the contexts, and the lowest max-age wins.
   `maxAge` is optional. Without it, the attribute sets no max-age.
-- `wire_cron()` deletes temporary uploads that are older than 24 hours.
+- Wire's `hook_cron()` deletes temporary uploads that are older than 24 hours.
   Wire also deletes them when a component finishes an upload.
 - Wire components now render outside an HTTP request, for example in a Drush command.
   Before, the HTML was empty and PHP logged `Undefined array key "html"`.
@@ -57,9 +57,11 @@ When a change needs an action from site owners, the item starts with **Action:**
 
 ### Changed
 
-- **Action:** Wire now requires Drupal 11 and PHP 8.3 or newer.
-  The constraints are `drupal/core: ^11`, `php: >=8.3` and `core_version_requirement: ^11`.
+- **Action:** Wire now requires Drupal 11.1 and PHP 8.3 or newer.
+  The constraints are `drupal/core: ^11.1 || ^12`, `php: >=8.3` and `core_version_requirement: ^11.1 || ^12`.
   Drupal 10 is end of life since 2026-12-11. Drupal 10 sites stay on Wire 1.2.x. Composer does not offer 1.3.0 to them.
+- Wire now supports Drupal 12. The minimum Drupal core is now 11.1.
+- The hooks moved from `wire.module` to `src/Hook/WireHooks.php` (OOP hooks). `wire.module` is removed (closes #4).
 - **Action:** the `illuminate/support` constraint is now `^11 || ^12 || ^13` (was `^10.6`).
   Composer now installs Carbon 3 (`nesbot/carbon`).
   In Carbon 3 the `diffIn*` methods return a signed float, for example `-1.5`, not a positive integer.
@@ -96,5 +98,6 @@ When a change needs an action from site owners, the item starts with **Action:**
 - `SupportFileUploads` now imports `Drupal\wire\TemporaryUploadedFile` with the correct namespace case.
 - `WireElement` now uses the `#[RenderElement('wire')]` attribute.
   The `@RenderElement` annotation is deprecated, and Drupal 13 removes it.
+- PHP 8.5 no longer logs a deprecation notice for `DateTimeInterface::RFC7231` when a component has a date property.
 
 [Unreleased]: https://github.com/wire-drupal/wire/compare/v1.2.1...HEAD

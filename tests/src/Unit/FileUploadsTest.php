@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\wire\Unit;
 
-use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Tests\wire\Traits\TemporaryUploadDirectoryTrait;
 use Drupal\wire\ComponentConcerns\ReceivesEvents;
 use Drupal\wire\ComponentConcerns\ValidatesInput;
@@ -54,29 +53,6 @@ final class FileUploadsTest extends TestCase {
     \touch($recent, self::NOW - 60);
 
     FileUploadConfiguration::cleanupOldUploads(self::NOW);
-
-    $this->assertFileDoesNotExist($old);
-    $this->assertFileExists($recent);
-  }
-
-  /**
-   * Cron removes uploads that the user never finished.
-   */
-  public function testCronDeletesOldUploads(): void {
-    require_once \dirname(__DIR__, 3) . '/wire.module';
-    $time = $this->createMock(TimeInterface::class);
-    $time->method('getCurrentTime')->willReturn(self::NOW);
-    \Drupal::getContainer()->set('datetime.time', $time);
-
-    \mkdir($this->uploadDirectory());
-    $old = $this->uploadDirectory() . '/old.bin';
-    $recent = $this->uploadDirectory() . '/recent.bin';
-    \file_put_contents($old, 'old');
-    \file_put_contents($recent, 'recent');
-    \touch($old, self::NOW - 24 * 60 * 60 - 1);
-    \touch($recent, self::NOW - 60);
-
-    \wire_cron();
 
     $this->assertFileDoesNotExist($old);
     $this->assertFileExists($recent);

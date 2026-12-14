@@ -24,7 +24,7 @@
     "require": {
         "php": ">=8.3",
         "ext-json": "*",
-        "drupal/core": "^11",
+        "drupal/core": "^11.1 || ^12",
         "illuminate/support": "^11 || ^12 || ^13"
     },
     "require-dev": {

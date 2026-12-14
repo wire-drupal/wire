@@ -104,7 +104,7 @@ class HydratePublicProperties implements HydrationMiddleware {
             $response->memo['dataMeta']['dates'][$key] = 'native';
           }
 
-          \data_set($response, 'memo.data.' . $key, $value->format(\DateTimeInterface::RFC7231));
+          \data_set($response, 'memo.data.' . $key, $value->format('D, d M Y H:i:s \G\M\T'));
         }
         elseif ($value instanceof Stringable) {
           $response->memo['dataMeta']['stringables'][] = $key;
