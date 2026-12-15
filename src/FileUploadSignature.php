@@ -13,7 +13,7 @@ use Drupal\Core\Site\Settings;
 class FileUploadSignature {
 
   public function generate(string $subject, int $expires): string {
-    return \hash_hmac('sha256', \json_encode([$subject, $expires]), Settings::getHashSalt());
+    return \hash_hmac('sha256', \json_encode([$subject, $expires]), $this->key());
   }
 
   public function check(string $subject, mixed $signature, mixed $expires, int $now): bool {
@@ -26,6 +26,13 @@ class FileUploadSignature {
     }
 
     return \hash_equals($this->generate($subject, (int) $expires), $signature);
+  }
+
+  /**
+   * The HMAC key. The prefix keeps it apart from other uses of the hash salt.
+   */
+  protected function key(): string {
+    return 'wire-file-upload:' . Settings::getHashSalt();
   }
 
   public static function uploadSubject(int|string $userId): string {

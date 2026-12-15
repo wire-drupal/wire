@@ -60,6 +60,11 @@ final class FileUploadHandlerTest extends TestCase {
     return [
       'no signature' => [[]],
       'wrong signature' => [['expires' => self::NOW + 60, 'signature' => 'wrong']],
+      // The HMAC key is prefixed. The raw hash salt is the key of other checks.
+      'signed with the raw hash salt' => [[
+        'expires' => self::NOW + 300,
+        'signature' => \hash_hmac('sha256', \json_encode([FileUploadSignature::uploadSubject(self::USER_ID), self::NOW + 300]), 'test-hash-salt'),
+      ]],
     ];
   }
 

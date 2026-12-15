@@ -80,6 +80,21 @@ final class FilePreviewHandlerTest extends TestCase {
     $this->createHandler($query)->handle($filename);
   }
 
+  /**
+   * The HMAC key is prefixed. The raw hash salt is the key of other checks.
+   */
+  public function testSignatureWithRawHashSaltIsAccessDenied(): void {
+    $filename = $this->createStoredFile('abc-metaeC5wbmc=-.png');
+    $expires = self::NOW + 300;
+    $query = [
+      'expires' => $expires,
+      'signature' => \hash_hmac('sha256', \json_encode([FileUploadSignature::previewSubject($filename), $expires]), 'test-hash-salt'),
+    ];
+
+    $this->expectException(AccessDeniedHttpException::class);
+    $this->createHandler($query)->handle($filename);
+  }
+
   public function testExpiredPreviewIsAccessDenied(): void {
     $filename = $this->createStoredFile('abc-metaeC5wbmc=-.png');
 
