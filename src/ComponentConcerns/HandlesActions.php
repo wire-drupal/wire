@@ -53,7 +53,16 @@ trait HandlesActions {
         throw new InvalidPropertyValueException($name, $this::getId(), $e);
       }
 
-      $rehash && HashDataPropertiesForDirtyDetection::rehashProperty($name, $value, $this);
+      // Hash the stored value, not the client value. A typed property
+      // converts the value ('1.' to 1.0), and the dirty check hashes the
+      // value that goes back to the browser.
+      if ($rehash) {
+        $storedValue = $this->containsDots($name)
+          ? \data_get($this->{$propertyName}, $this->afterFirstDot($name))
+          : $this->{$name};
+
+        HashDataPropertiesForDirtyDetection::rehashProperty($name, $storedValue, $this);
+      }
     });
   }
 
