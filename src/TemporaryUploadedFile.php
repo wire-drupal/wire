@@ -11,6 +11,14 @@ use Symfony\Component\Mime\MimeTypes;
 
 class TemporaryUploadedFile extends SymfonyUploadedFile {
 
+  /**
+   * Seconds per step of the preview "expires" value.
+   *
+   * Preview URLs made in the same step are identical, so the browser cache
+   * keeps the preview between Wire requests.
+   */
+  protected const PREVIEW_EXPIRES_STEP = 600;
+
   protected string $path;
 
   public function __construct($path) {
@@ -61,7 +69,11 @@ class TemporaryUploadedFile extends SymfonyUploadedFile {
     }
 
     $filename = $this->getFilename();
-    $expires = \Drupal::time()->getCurrentTime() + FileUploadConfiguration::previewTime() * 60;
+    // Round up to the end of the current step: the URL is valid for at least
+    // the preview time and at most the preview time plus one step.
+    $now = \Drupal::time()->getCurrentTime();
+    $expires = (\intdiv($now, static::PREVIEW_EXPIRES_STEP) + 1) * static::PREVIEW_EXPIRES_STEP
+      + FileUploadConfiguration::previewTime() * 60;
 
     return Url::fromRoute('wire.preview-file', ['filename' => $filename], [
       'query' => [

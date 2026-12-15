@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\wire\Unit;
 
+use Drupal\Component\Datetime\TimeInterface;
+use Drupal\Core\Routing\UrlGeneratorInterface;
 use Drupal\Tests\wire\Traits\TemporaryUploadDirectoryTrait;
 use Drupal\wire\ComponentConcerns\ReceivesEvents;
 use Drupal\wire\ComponentConcerns\ValidatesInput;
 use Drupal\wire\FileUploadConfiguration;
+use Drupal\wire\FileUploadSignature;
 use Drupal\wire\TemporaryUploadedFile;
 use Drupal\wire\WithFileUploads;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -90,6 +93,56 @@ final class FileUploadsTest extends TestCase {
   }
 
   /**
+   * Preview URLs made in the same 10-minute step are identical.
+   *
+   * Then the browser cache keeps the preview between Wire requests.
+   */
+  public function testPreviewUrlIsStableInsideOneStep(): void {
+    $file = new TemporaryUploadedFile('abc-metaeC5wbmc=-.png');
+
+    $this->setPreviewServices(self::NOW + 5);
+    $first = $file->temporaryUrl();
+    $this->setPreviewServices(self::NOW + 65);
+    $second = $file->temporaryUrl();
+    $this->setPreviewServices(self::NOW + 600);
+    $nextStep = $file->temporaryUrl();
+
+    $this->assertSame($first, $second);
+    $this->assertNotSame($first, $nextStep);
+  }
+
+  /**
+   * The preview URL is valid for at least the preview time (30 minutes).
+   *
+   * It is valid for at most the preview time plus one step (10 minutes).
+   */
+  #[DataProvider('previewExpiresProvider')]
+  public function testPreviewUrlExpiresAfterPreviewTime(int $now): void {
+    $filename = 'abc-metaeC5wbmc=-.png';
+    $this->setPreviewServices($now);
+
+    \parse_str((string) \parse_url((new TemporaryUploadedFile($filename))->temporaryUrl(), \PHP_URL_QUERY), $query);
+    $validFor = (int) $query['expires'] - $now;
+
+    $this->assertGreaterThanOrEqual(30 * 60, $validFor);
+    $this->assertLessThanOrEqual(40 * 60, $validFor);
+    $this->assertTrue((new FileUploadSignature())->check(
+      FileUploadSignature::previewSubject($filename),
+      $query['signature'],
+      $query['expires'],
+      $now + 30 * 60
+    ));
+  }
+
+  public static function previewExpiresProvider(): array {
+    return [
+      'start of a step' => [self::NOW],
+      'one second into a step' => [self::NOW + 1],
+      'last second of a step' => [self::NOW + 599],
+    ];
+  }
+
+  /**
    * A failed upload adds validation errors, not an exception.
    */
   #[DataProvider('uploadErroredProvider')]
@@ -151,6 +204,11 @@ final class FileUploadsTest extends TestCase {
   public static function uploadErroredProvider(): array {
     return [
       'no errors from the server' => [NULL, FALSE, ['The photo failed to upload.']],
+      'no files in the request' => [
+        \json_encode(['errors' => ['files.0' => 'The files.0 failed to upload.']]),
+        FALSE,
+        ['The photo failed to upload.'],
+      ],
       'single file too large' => [
         \json_encode(['errors' => ['files.0' => 'The files.0 must not be greater than 100 kilobytes.']]),
         FALSE,
@@ -168,6 +226,23 @@ final class FileUploadsTest extends TestCase {
         ],
       ],
     ];
+  }
+
+  /**
+   * Sets the current time and a URL generator that returns the route query.
+   */
+  private function setPreviewServices(int $now): void {
+    $time = $this->createMock(TimeInterface::class);
+    $time->method('getCurrentTime')->willReturn($now);
+
+    $urlGenerator = $this->createMock(UrlGeneratorInterface::class);
+    $urlGenerator->method('generateFromRoute')->willReturnCallback(
+      fn (string $route, array $parameters, array $options) => '/' . $route . '/' . $parameters['filename'] . '?' . \http_build_query($options['query'])
+    );
+
+    $container = \Drupal::getContainer();
+    $container->set('datetime.time', $time);
+    $container->set('url_generator', $urlGenerator);
   }
 
 }

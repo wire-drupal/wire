@@ -128,6 +128,18 @@ final class FileUploadHandlerTest extends TestCase {
     $this->assertDirectoryDoesNotExist($this->uploadDirectory());
   }
 
+  /**
+   * PHP drops all files when the body is larger than post_max_size (422).
+   */
+  public function testRequestWithoutFilesIsRejected(): void {
+    $handler = $this->createHandler($this->signedQuery(), []);
+
+    $response = $handler->handle();
+
+    $this->assertSame(422, $response->getStatusCode());
+    $this->assertSame(['files.0' => 'The files.0 failed to upload.'], $this->decode($response)['errors']);
+  }
+
   public function testTooManyFilesAreRejected(): void {
     $this->setUploadSettings(['max_files' => 1]);
     $handler = $this->createHandler($this->signedQuery(), [

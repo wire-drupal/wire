@@ -81,6 +81,11 @@ class FileUploadHandler implements ContainerInjectionInterface {
    * Returns the validation errors, keyed by "files" or "files.<index>".
    */
   protected function validate(array $files): array {
+    // PHP drops all files when the request body is larger than post_max_size.
+    if (!$files) {
+      return ['files.0' => 'The files.0 failed to upload.'];
+    }
+
     $maxFiles = FileUploadConfiguration::maxFiles();
     if (\count($files) > $maxFiles) {
       return ['files' => "The files must not have more than {$maxFiles} items."];
