@@ -6,7 +6,12 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 When a change needs an action from site owners, the item starts with **Action:**.
 
-## [Unreleased] (planned 1.3.0)
+## [Unreleased]
+
+## [1.3.0] - 2026-12-14
+
+**Action:** run `drush cr` after the update.
+This registers the new hook class, loads the new `wire.js` and `init.js`, and removes cached pages that hold a CSRF token of another session.
 
 ### Security
 
@@ -19,8 +24,11 @@ When a change needs an action from site owners, the item starts with **Action:**
   The signature contains the user ID. All anonymous visitors share the user ID 0,
   so a URL that one anonymous visitor gets also works for other anonymous visitors until it expires.
 - `/wire/preview-file` served any temporary upload to anyone who knew the file name.
-  Now it serves only files with a signed URL from `temporaryUrl()`. The URL expires after 30 minutes.
+  Now it serves only files with a signed URL from `temporaryUrl()`. The URL expires after 30 to 40 minutes.
+  The URL stays the same for up to 10 minutes, so the browser cache keeps the preview.
   It serves only image, audio and video files. It never serves SVG files, because a browser runs scripts inside them.
+- The browser can no longer call lifecycle hooks as actions: `boot()`, `booted()`, `rendering()`, `rendered()`,
+  and trait hooks such as `mountMyTrait()` or `initializeWithPagination()`. Before, the browser could run a hook again with its own arguments.
 - Preview responses are now private and cached for at most 30 minutes, not public for 1 year.
 - Wire now takes the extension of a stored upload from the file content, not from the client.
   Image, audio and video files keep their extension. All other files get `.bin`, so the server never serves an upload as HTML.
@@ -60,7 +68,8 @@ When a change needs an action from site owners, the item starts with **Action:**
 - **Action:** Wire now requires Drupal 11.1 and PHP 8.3 or newer.
   The constraints are `drupal/core: ^11.1 || ^12`, `php: >=8.3` and `core_version_requirement: ^11.1 || ^12`.
   Drupal 10 is end of life since 2026-12-11. Drupal 10 sites stay on Wire 1.2.x. Composer does not offer 1.3.0 to them.
-- Wire now supports Drupal 12. The minimum Drupal core is now 11.1.
+  Drupal 11.0 sites must update to 11.1 first.
+- Wire now supports Drupal 12.
 - The hooks moved from `wire.module` to `src/Hook/WireHooks.php` (OOP hooks). `wire.module` is removed (closes #4).
 - **Action:** the `illuminate/support` constraint is now `^11 || ^12 || ^13` (was `^10.6`).
   Composer now installs Carbon 3 (`nesbot/carbon`).
@@ -80,14 +89,16 @@ When a change needs an action from site owners, the item starts with **Action:**
 - The exception for a public property with a type that is not allowed now names the given type.
 - **Action:** Wire now sends date properties to the browser in ISO 8601 with microseconds and the offset, for example `2026-07-14T10:20:30.000000+03:00`.
   Before, it sent RFC 7231 text, for example `Tue, 14 Jul 2026 10:20:30 GMT`.
-  Check JS code that reads a date property through `$wire` or `@entangle`.
+  Check JS code that reads a date property through `$wire` or `$wire.entangle()`.
   A date with an offset in seconds, for example a historic local mean time, goes as UTC.
 - `View` now has a final constructor, and the static properties `$view` and `$data` are removed. Subclasses of `View` that use them must change.
+- **Action:** a component's `booted()` method now gets the request (`Drupal\wire\Request`), not an array with the request.
+  Change `booted(array $request)` and `$request[0]` in your components.
+- `wire/init` now depends on `core/drupal`, so pages with Wire also load Drupal's core JS.
 
 ### Fixed
 
-- **Action:** run `drush cr` after the update, so pages load the new `wire.js`.
-  Logged-in Wire requests now work on sites that set a strict `Referrer-Policy`, for example `no-referrer`.
+- Logged-in Wire requests now work on sites that set a strict `Referrer-Policy`, for example `no-referrer`.
 - A logged-in Wire request without a `Referer` header now returns HTTP 403, not HTTP 500.
 - Logged-in Wire requests now work on sites installed in a subdirectory, for example `https://example.com/drupal`.
   Before, the CSRF check compared the path with the subdirectory and returned HTTP 403.
@@ -97,6 +108,7 @@ When a change needs an action from site owners, the item starts with **Action:**
 - The `js-base` library version now matches `dist/wire.js`.
   Browsers load the new file also when JS aggregation is off.
 - `effects.dirty` in the response was always empty. Now a focused `wire:model` input shows the new value when the server changes it.
+  A typed value that PHP converts, for example `1.` or `0.50` in a `float` property, does not reset the focused input.
 - `emitTo()` with a component class name threw an error. Now Wire sends the event to the component with that class.
 - `CacheTrait::setCache()` threw a `TypeError` when it got `max-age` a second time. Now the lowest max-age wins, as an integer.
 - An upload over the size limit now shows a validation error, not HTTP 500.
@@ -122,17 +134,16 @@ When a change needs an action from site owners, the item starts with **Action:**
 - `$queryString` values from the URL now keep their exact text.
   Before, `hello world` became `hello_world`, `v1.2` became `v1_2`, `a&b` became `a`, and `why?` became `why`.
 - A `$queryString` value of the wrong type in the URL no longer breaks the page. The property keeps its default.
-- **Action:** a component's `booted()` method now gets the request (`Drupal\wire\Request`), not an array with the request.
-  Change `booted(array $request)` and `$request[0]` in your components.
 - Components inside markup that Drupal AJAX inserts, for example a modal dialog or a Views AJAX pager, now start.
   Wire also stops the components whose markup Drupal AJAX removes from the page.
-  `wire/init` now depends on `core/drupal`.
+  A `$queryString` component that Drupal AJAX inserts does not change the address bar.
 - A server-side `removeUpload()` no longer throws `TypeError: Cannot read properties of undefined (reading 'shift')` in the browser.
 - `$wire.removeUpload()` now runs the callback of the file that the server removed, not the oldest pending callback for that property.
 - The server now sends `upload:removed` only when it removed the file.
   Before, a property with multiple files sent it also for a file that was not in the property.
 - Bad data from the browser now returns HTTP 400, not HTTP 500.
-  Examples: an unknown component, method or property, a call to a protected method or to `mount`, and a changed checksum.
+  Examples: an unknown component, method or property, a call to a protected method or to a lifecycle hook, and a changed checksum.
   Also a property value of the wrong type, action or hook arguments that do not fit the method, and an update to a readonly property.
 
-[Unreleased]: https://github.com/wire-drupal/wire/compare/v1.2.1...HEAD
+[Unreleased]: https://github.com/wire-drupal/wire/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/wire-drupal/wire/compare/v1.2.1...v1.3.0
