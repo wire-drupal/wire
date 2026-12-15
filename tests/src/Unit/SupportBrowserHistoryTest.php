@@ -6,8 +6,12 @@ namespace Drupal\Tests\wire\Unit;
 
 use Drupal\Core\Cache\Context\CacheContextsManager;
 use Drupal\Core\DependencyInjection\ContainerBuilder;
+use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\wire\Features\SupportBrowserHistory;
+use Drupal\wire\Request as WireRequest;
+use Drupal\wire\Response;
 use Drupal\wire\Wire;
+use Drupal\wire\WireComponentInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -27,14 +31,17 @@ final class SupportBrowserHistoryTest extends TestCase {
     $this->setUpWithQuery(['search' => 'beta']);
   }
 
-  private function setUpWithQuery(array $query): void {
+  private function setUpWithQuery(array $query, string $uri = '/', array $server = []): void {
     $stack = new RequestStack();
-    $stack->push(new Request($query));
+    $stack->push(Request::create($uri, 'GET', $query, [], [], $server));
     $contexts = $this->createMock(CacheContextsManager::class);
     $contexts->method('assertValidTokens')->willReturn(TRUE);
+    $routeMatch = $this->createMock(RouteMatchInterface::class);
+    $routeMatch->method('getRouteName')->willReturn(NULL);
     $container = new ContainerBuilder();
     $container->set('request_stack', $stack);
     $container->set('cache_contexts_manager', $contexts);
+    $container->set('current_route_match', $routeMatch);
     \Drupal::setContainer($container);
     SupportBrowserHistory::init();
   }
@@ -184,6 +191,97 @@ final class SupportBrowserHistoryTest extends TestCase {
     Wire::dispatch('component.rendered', $component, NULL);
 
     $this->assertSame([], $component->wireCache['#cache']['contexts']);
+  }
+
+
+  public function testPageRequestSendsThePath(): void {
+    \Drupal::unsetContainer();
+    $this->setUpWithQuery(['search' => 'kiwi'], 'http://example.com/wire-matrix/demo');
+
+    $response = $this->dehydrateInitial();
+
+    $this->assertSame('http://example.com/wire-matrix/demo?search=kiwi', $response->effects['path']);
+  }
+
+  #[DataProvider('drupalAjaxRequestProvider')]
+  public function testDrupalAjaxRequestSendsNoPath(array $query, array $server): void {
+    \Drupal::unsetContainer();
+    $this->setUpWithQuery(['search' => 'kiwi'] + $query, 'http://example.com/wire-matrix/demo', $server);
+
+    $response = $this->dehydrateInitial();
+
+    $this->assertArrayNotHasKey('path', $response->effects);
+  }
+
+  public static function drupalAjaxRequestProvider(): array {
+    return [
+      'modal' => [['_wrapper_format' => 'drupal_modal'], []],
+      'dialog' => [['_wrapper_format' => 'drupal_dialog'], []],
+      'ajax' => [['_wrapper_format' => 'drupal_ajax'], []],
+    ];
+  }
+
+  public function testXhrHeaderAloneStillSendsThePath(): void {
+    \Drupal::unsetContainer();
+    $this->setUpWithQuery(['search' => 'kiwi'], 'http://example.com/wire-matrix/demo', [
+      'HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest',
+    ]);
+
+    $response = $this->dehydrateInitial();
+
+    // The page caches do not vary by this header, so it must not change the output.
+    $this->assertSame('http://example.com/wire-matrix/demo?search=kiwi', $response->effects['path']);
+  }
+
+  public function testWireRequestTakesThePathFromTheReferer(): void {
+    \Drupal::unsetContainer();
+    $this->setUpWithQuery([], 'http://example.com/wire/message', [
+      'HTTP_X_WIRE' => 'true',
+      'HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest',
+      'HTTP_REFERER' => 'http://example.com/wire-matrix/demo?search=old',
+    ]);
+
+    $response = $this->dehydrateInitial();
+
+    // The x-wire branch ignores the XHR header and uses the Referer.
+    $this->assertSame('http://example.com/wire-matrix/demo?search=kiwi', $response->effects['path']);
+  }
+
+  private function dehydrateInitial(): Response {
+    $component = new class implements WireComponentInterface {
+
+      public $search = 'kiwi';
+
+      public function getQueryString(): array {
+        return ['search'];
+      }
+
+      public function getId(): string {
+        return 'test';
+      }
+
+      public function access(): bool {
+        return TRUE;
+      }
+
+      public function getPluginId() {
+        return 'test';
+      }
+
+      public function getPluginDefinition() {
+        return [];
+      }
+
+    };
+    $response = Response::fromRequest(new WireRequest([
+      'fingerprint' => ['id' => 'test', 'name' => 'test'],
+      'updates' => [],
+      'serverMemo' => ['data' => []],
+    ]));
+
+    Wire::dispatch('component.dehydrate.initial', $component, $response);
+
+    return $response;
   }
 
 }

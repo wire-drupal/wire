@@ -3,6 +3,7 @@
 namespace Drupal\wire\Features;
 
 use Drupal\Core\Cache\Cache;
+use Drupal\Core\EventSubscriber\MainContentViewSubscriber;
 use Drupal\wire\Response;
 use Drupal\wire\Wire;
 use Drupal\wire\WireComponentInterface;
@@ -83,6 +84,13 @@ class SupportBrowserHistory {
       }
       else {
         if (!$this->shouldSendPath($component)) {
+          return;
+        }
+
+        // A Drupal AJAX request (modal, dialog, Views pager) has its own URL,
+        // not the page URL. Send no path, so the browser keeps the page URL.
+        // Check only the URL: the page caches vary by URL, not by headers.
+        if ($request->query->has(MainContentViewSubscriber::WRAPPER_FORMAT)) {
           return;
         }
 
