@@ -6,6 +6,21 @@ use Drupal\wire\Wire;
 
 class SupportComponentTraits {
 
+  /**
+   * Trait hooks. A trait hook method is named "<hook><TraitBasename>".
+   */
+  public const HOOKS = [
+    'boot',
+    'hydrate',
+    'mount',
+    'booted',
+    'updating',
+    'updated',
+    'rendering',
+    'rendered',
+    'dehydrate',
+  ];
+
   static function init(): static {
     return new static;
   }
@@ -17,19 +32,7 @@ class SupportComponentTraits {
     Wire::listen('component.boot', function ($component) {
 
       foreach (\class_uses_recursive($component) as $trait) {
-        $hooks = [
-          'boot',
-          'hydrate',
-          'mount',
-          'booted',
-          'updating',
-          'updated',
-          'rendering',
-          'rendered',
-          'dehydrate',
-        ];
-
-        foreach ($hooks as $hook) {
+        foreach (static::HOOKS as $hook) {
           $method = $hook . \class_basename($trait);
 
           if (\method_exists($component, $method)) {

@@ -3,12 +3,18 @@
 namespace Drupal\wire\StackMiddleware\HydrationMiddleware;
 
 use Drupal\wire\Exceptions\DirectlyCallingLifecycleHooksNotAllowedException;
+use Drupal\wire\Features\SupportComponentTraits;
 use Drupal\wire\Wire;
+use Illuminate\Support\Str;
 
 class PerformActionCalls implements HydrationMiddleware {
 
   public const PROTECTED_METHODS = [
+    'boot',
+    'booted',
     'mount',
+    'rendering',
+    'rendered',
     'hydrate*',
     'dehydrate*',
     'updating*',
@@ -26,7 +32,7 @@ class PerformActionCalls implements HydrationMiddleware {
       $params = $update['payload']['params'];
 
       \throw_if(
-        Wire::str($method)->is(static::PROTECTED_METHODS),
+        static::isLifecycleHook($unHydratedInstance, $method),
         new DirectlyCallingLifecycleHooksNotAllowedException($method, $unHydratedInstance->getId())
       );
 
@@ -34,6 +40,25 @@ class PerformActionCalls implements HydrationMiddleware {
         Wire::dispatch('action.returned', $unHydratedInstance, $method, $returned, $id);
       });
     }
+  }
+
+  /**
+   * Checks if the method is a component hook or a trait hook.
+   *
+   * Trait hooks use exact names, so actions like "mountainView" still work.
+   * PHP method names are case-insensitive, so the match is too.
+   */
+  public static function isLifecycleHook(object $component, string $method): bool {
+    $patterns = static::PROTECTED_METHODS;
+
+    foreach (\class_uses_recursive($component) as $trait) {
+      // WireComponentBase::initializeTraits() calls "initialize<Trait>".
+      foreach ([...SupportComponentTraits::HOOKS, 'initialize'] as $hook) {
+        $patterns[] = $hook . \class_basename($trait);
+      }
+    }
+
+    return Str::is($patterns, \trim($method), TRUE);
   }
 
   public static function dehydrate($instance, $response) {
