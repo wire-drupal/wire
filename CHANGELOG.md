@@ -8,7 +8,7 @@ When a change needs an action from site owners, the item starts with **Action:**
 
 ## [Unreleased]
 
-## [1.3.0] - 2026-12-15
+## [1.3.0] - 2026-12-16
 
 **Action:** run `drush cr` after the update.
 This registers the new hook class, loads the new `wire.js` and `init.js`, and removes cached pages that hold a CSRF token of another session.
